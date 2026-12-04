@@ -1,0 +1,217 @@
+# MyMovieList — Spec
+
+A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers rather than film buffs. Deployed on Vercel.
+
+## Stack
+All choices below confirmed by the user.
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js (App Router) + TypeScript |
+| Hosting | Vercel (Hobby for dev; Pro needed if monetized) |
+| Data source | TMDB API (attribution required; commercial license needed before monetizing) |
+| Database | Supabase Postgres, pgvector extension enabled; app connects through Supabase's connection pooler |
+| ORM | Drizzle |
+| Auth | Supabase Auth (`@supabase/ssr`) — Google, Discord, email magic link |
+| UI | Tailwind only; our own components (menus, dialogs, tabs built in-house, accessibility included) |
+| Jobs | Supabase pg_cron (+ pg_net to call our Vercel endpoints for jobs that need TMDB) |
+| Email | Resend, as Supabase Auth's custom SMTP (magic links in production) |
+| Rate limiting | Upstash Redis |
+| Images | Served directly from TMDB CDN (no Vercel image optimization) |
+
+## Core decisions
+- **Media types:** movies and TV.
+- **TV granularity:** one list entry **per show** (not per season). Optional per-season scores.
+- **Scores:** 1–10 integer.
+- **Statuses:** Watching / Completed / On Hold / Dropped / Plan to Watch, plus a Rewatching flag. Movies hide Watching and On Hold.
+- **Title identity:** `(media_type, tmdb_id)` — TMDB ids collide across movies and TV.
+- **Caching:** TMDB data is saved on first view and refreshed later; never fetched on every request.
+
+## Data model
+```
+titles         id, media_type, tmdb_id, name, year, poster, backdrop, genres,
+               runtime | episode_runtime, tv_status ('airing'|'ended'), cached_at
+               UNIQUE (media_type, tmdb_id)
+seasons        id, title_id, season_number, episode_count, air_date
+episodes       id, season_id, episode_number, name, air_date, runtime   (lazy)
+list_entries   user_id, title_id, status, score, progress_season, progress_episode,
+               episodes_watched, started_on, finished_on, rewatches, notes, favorite
+season_scores  user_id, season_id, score
+reviews        id, user_id, title_id, body (≤500 chars), created_at, helpful_count
+title_stats    title_id, mean_score, weighted_score, members, rank, popularity_rank
+profiles       id (= auth.users.id, cascade delete), username, avatar, role, visibility, created_at
+               (accounts, sessions and emails live in Supabase's own auth schema)
+watchlists     id, user_id, name, description, visibility ('private'|'unlisted'|'public'),
+               cover_title_id, created_at, updated_at
+watchlist_items  watchlist_id, title_id, position, note, added_at
+               UNIQUE (watchlist_id, title_id)
+title_features title_id, genre_ids[], keyword_ids[], director_ids[], creator_ids[], top_cast_ids[],
+               decade, original_language, feature_vec vector(512)   (pgvector, built in-house, no paid API)
+title_embeddings title_id, provider, model, dims, embedding vector, created_at   (empty until a paid provider is on)
+               UNIQUE (title_id, provider, model)
+user_taste     user_id, taste_vector vector, top_genres, top_people, dirty, updated_at
+title_similar  title_id, similar_title_id, score, source ('tmdb'|'content'|'cf')
+recs_cache     user_id, title_id, score, reason, row ('for_you'|'because_x'|...), generated_at
+rec_feedback   user_id, title_id, action ('not_interested'|'already_seen'|'more_like_this'), created_at
+user_services  user_id, provider_id, region          (streaming services the user has)
+```
+
+## Recommendations
+Personal picks based on what the user rates, watches, drops and saves. Everything runs inside Postgres (pgvector on Supabase), so nothing needs a separate service.
+
+**Taste signals**
+- Scores, weighted against the user's own average (a 9 from someone who averages 6 counts for more than from someone who averages 8).
+- Completed and Watching count as positive, Dropped as negative, Plan to Watch and watchlist adds as a small positive.
+- Feedback buttons on every pick: Not interested, Already seen, More like this.
+- Onboarding ratings give new users a starting point.
+
+**How picks are made (hybrid)**
+1. **Content match (free, no external API):** each title gets a 512-number feature vector built from TMDB data we already fetch: genres, keywords, director / show creator, top 5 cast, decade and original language. Rare features count more than common ones (TF-IDF weighting: "time loop" says more about taste than "drama"), and features are hashed into the fixed 512 slots. The user's taste vector is the weighted average of the titles they've rated; nearest neighbours by cosine similarity (pgvector) are candidates. Plot summaries are not used.
+2. **TMDB recommendations:** TMDB's own "recommended" titles for the user's top-rated titles. Covers cold start and new users.
+3. **Collaborative filtering (v1.1):** "people who rated X highly also rated Y highly", calculated from our own users' scores once there's enough data.
+
+Candidates are then filtered (nothing already on the user's list or dismissed), scored, and lightly boosted for titles on the user's streaming services and for quality (weighted score). The final list is mixed so it isn't all one genre.
+
+**Where picks show up**
+- Home: **For You** row, plus **Because you liked X** rows.
+- Title page: **If you like this** (similar titles).
+- Watchlist: **What to watch tonight**, picked from the user's own watchlists.
+- Every pick shows a one-line reason ("Because you rated Severance 9", "You like sci-fi thrillers").
+
+**When it's computed**
+- A rating, status change or feedback marks the user's taste as out of date.
+- Picks are recomputed on the next page load if out of date, then cached in `recs_cache`, so they update right after a rating rather than waiting for a job.
+- Title feature vectors are built when a title is first saved. Feature weights are recalculated by a nightly pg_cron job as the catalog grows, and vectors rebuilt in batches.
+- Total running cost of the engine: $0 beyond the database.
+
+**Switching to a paid embeddings API later**
+The engine is built so a paid provider can be turned on with configuration, not a rewrite.
+- All vector building goes through one `Vectorizer` interface (`vectorize(title) → number[]`). Built in: `free-features` (the default above). A `text-embeddings` implementation (Voyage, OpenAI or similar, plot summary + keywords + genres) can be added as one file.
+- Paid embeddings live in their own `title_embeddings` table with provider and model recorded, so free vectors are never overwritten and models can be swapped or compared.
+- Settings by environment variable:
+  - `RECS_VECTORIZER=free-features` (default) or `text-embeddings`
+  - `RECS_BLEND=features:1.0` → e.g. `features:0.4,text:0.6` to mix both
+  - `EMBEDDINGS_API_KEY`, `EMBEDDINGS_MODEL`
+- A backfill script fills embeddings for the existing catalog in batches, under the provider's rate limits, and can be stopped and resumed. Until a title has a paid embedding, it falls back to its free vector.
+- Turning the paid provider off again just means setting the variable back; nothing is deleted.
+
+## Watchlists
+Plan to Watch is the built-in watchlist: every title marked with that status. On top of it, users can create **their own named watchlists** (e.g. "Weekend binge", "Movies with mom", "Scary October").
+- A watchlist can mix movies and TV shows.
+- Create, rename, describe, delete; add or remove titles; drag to reorder; a short note per item.
+- An **"Add to watchlist"** button on every title page and poster card, with a quick "New watchlist" option.
+- Adding to a watchlist leaves the title's status alone. If the title isn't on the user's list yet, it's also added as Plan to Watch, which can be turned off in settings.
+- Each item shows the user's progress (e.g. already watched, S2E5), so a watchlist doubles as a to-do list.
+- Visibility: private by default; can be made unlisted (share by link) or public (shown on the profile).
+- Filter and sort within a watchlist: by type, genre, runtime, where to watch, unwatched only.
+
+## Login and auth
+**Library:** Supabase Auth, used from Next.js through `@supabase/ssr` (session in cookies, read in server components, server actions and middleware). Free within Supabase's plan. Our own user data lives in `profiles`, keyed by the Supabase user id.
+
+**Decision:** no passwords. Sign-in is Google, Discord and email magic links only.
+
+**Ways to sign in**
+- Google and Discord (one tap).
+- Email magic link. Supabase's built-in mailer is only for development (very low sending limits); production sends through Resend as custom SMTP (free tier).
+- Later: passkeys, Apple (needs a paid Apple developer account).
+
+**Browsing without an account**
+- Everything is readable signed out: title pages, rankings, public profiles and watchlists, search.
+- Signing in is only needed to save something. The first time a signed-out user taps Add, Rate or +1, a small sign-in sheet opens; after sign-in the action they tapped is completed automatically and they're returned to the same page.
+
+**First sign-in**
+- Pick a username (unique, case-insensitive, 3–20 characters; profile lives at `/u/username`), then the rate-10-titles onboarding. Both skippable except the username.
+- The same verified email via Google and magic link lands on the same account (Supabase links identities with the same verified email automatically).
+- A database trigger creates the `profiles` row when a Supabase user is created; the username is filled in on first sign-in.
+
+**Sessions**
+- Supabase sessions: short-lived access token plus refresh token, kept in httpOnly cookies and refreshed by Next.js middleware. "Sign out everywhere" uses global sign-out.
+- Middleware refreshes the session and redirects signed-out users away from private pages (settings, private lists); real permission checks happen in server code for every write, using `supabase.auth.getUser()` (verified with Supabase), never an unverified cookie.
+
+**Security**
+- The app reads and writes the database through Drizzle on the server only. **Row Level Security is switched on for every table with no public policies**, so Supabase's public API (the anon key) can't read or change our data even though that key is visible in the browser.
+- The service-role key and database password are server-only secrets in Vercel environment variables, never shipped to the browser.
+- Supabase's built-in rate limits on magic-link and sign-in requests, plus our own limits (Upstash) on writes.
+- Preview deployments: Supabase accepts wildcard redirect URLs, so the Vercel preview domain pattern is added to its allowed list and previews can sign in directly.
+- Roles: `user`, `moderator`, `admin` column on `profiles` for removing reviews and handling reports.
+
+## Scheduled jobs
+Run by **Supabase pg_cron**, which can run on any schedule for free.
+- Pure database jobs run as SQL directly in pg_cron: nightly rankings rebuild (`title_stats`), recommendation feature weights.
+- Jobs that need TMDB (refresh airing shows every few hours, new seasons, trending) are triggered by pg_cron calling a protected Vercel endpoint through pg_net, with a shared secret header (`CRON_SECRET`). Each run handles a small batch so it stays within Vercel's function time limit.
+
+**Privacy and account control**
+- Profile and each watchlist: public, unlisted or private.
+- Download my data (lists, scores, reviews as CSV/JSON) and delete my account (deletes the Supabase user; everything else cascades from `profiles`).
+- Minimum age 13; adult titles hidden by default.
+
+## Navigation and UX
+MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttered title pages, tiny text, actions hidden under tabs and extra page loads. We do the opposite.
+
+**Rules**
+- **5 top-level destinations, no more:** Home, Discover, Rankings, My List, Profile. No mega-menus, no dropdowns full of links.
+- **Never more than 2 levels deep.** Any page is reachable in 2 taps from the main nav.
+- **The main actions are always one tap away:** set status, score, +1 episode, add to watchlist.
+- **Search is everywhere:** one search box, `/` or `Ctrl+K` from any page.
+- **Back always works:** filters, sorting, tabs and scroll position live in the URL, so back and shared links restore exactly what you saw.
+- **Fast:** links are prefetched and list changes update instantly (optimistic), then save in the background.
+- Ads, if ever added, never go between the nav and the content or inside the action bar.
+
+**Layout**
+- **Desktop:** one slim top bar: logo · Home · Discover · Rankings · My List · search (centre) · avatar menu (settings, profile, sign out).
+- **Mobile:** bottom tab bar: Home · Discover · Search · My List · Profile, within thumb reach. No hamburger menu.
+
+**Search**
+- Instant results as you type, grouped: Movies, TV, People, Users, Your lists.
+- Each result has a quick-add button, so you can add something without opening its page.
+- Recent searches and trending titles show before you type.
+
+**Poster cards (everywhere)**
+- Show your status and score as a small badge.
+- Hover (desktop) or long-press (mobile) opens quick actions: status, score, +1, add to watchlist.
+
+**Title page**
+- One scrolling page, no separate sub-pages. A sticky section bar jumps to: Overview · Episodes (TV) · Cast · Where to watch · Reviews · Similar.
+- The action bar (status, score, progress/+1, add to watchlist) sits beside the poster and sticks to the top on scroll (to the bottom on mobile).
+- Key facts in one line: year · runtime/seasons · genres · site score · rank.
+
+**My List**
+- One page with tabs: Watching · Completed · On Hold · Dropped · Plan to Watch · Watchlists.
+- Filter chips (movie/TV, genre, score, year, where to watch), grid or compact list view.
+- Edit score and progress right in the row, no pop-up forms.
+
+**Home (signed in)**
+- Continue watching (with +1 buttons) → Up next (v1.1) → For You → Because you liked X → Trending.
+- Signed out: trending, top rated, airing this season, and a sign-up prompt.
+
+**Discover**
+- Browse by genre, mood/keyword, decade, language, streaming service; movies and TV together or apart.
+
+**Rankings**
+- Tabs: Top Movies · Top TV · Most Popular · Airing This Season, with genre and year filters.
+
+**Accessibility**
+- Readable text sizes, full keyboard navigation, visible focus, alt text on posters, WCAG AA contrast, light and dark themes.
+
+## v1 scope
+- Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
+- List management: add/update status, score, notes; TV **+1 episode** button and season/episode marker; mark a season watched.
+- Rankings: Top Movies, Top TV, Most Popular, Airing This Season (weighted/Bayesian score, rebuilt nightly).
+- Profiles: public list with filters/sorting, stats (counts, days watched, mean score, score spread, top genres), 5 favorites, recent activity.
+- Custom watchlists (see Watchlists above).
+- Recommendations: content match + TMDB recommendations, feedback buttons, reasons, "my streaming services" setting.
+- Onboarding: rate ~10 well-known titles quickly.
+- Imports: IMDb and Letterboxd CSV.
+
+## v1.1
+- Up Next / airing calendar on home page.
+- Auto-move Completed → Watching when a new season airs, with a notice.
+- TV Time and Trakt imports.
+- Collaborative filtering added to recommendations once there's enough rating data.
+
+## Later
+Follows and friends feed, shared/collaborative watchlists, liking or copying other people's watchlists, "friends who liked this" in recommendations, comments and forums.
+
+## Open items
+- Project name and domain.
+- Monetization plan (affects TMDB license and Vercel plan).
