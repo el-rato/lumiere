@@ -6,7 +6,7 @@ export const NAV_ITEMS = [
   { href: "/my-list", label: "My List" },
 ] as const;
 
-/** Profile is the fifth destination: in the avatar spot on desktop, a tab on mobile. */
+/** Profile is the fifth destination: your picture at the top right on desktop, at the top left on phones. */
 export const PROFILE_HREF = "/me";
 
 export function isActive(pathname: string, href: string) {

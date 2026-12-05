@@ -3,12 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchIcon } from "./icons";
 import { MainNav } from "./main-nav";
-import { UserMenu, UserMenuFallback } from "./user-menu";
+import { MobileProfileFallback, MobileProfileLink, UserMenu, UserMenuFallback } from "./user-menu";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
+        <Suspense fallback={<MobileProfileFallback />}>
+          <MobileProfileLink />
+        </Suspense>
         <Link href="/" className="flex items-center gap-2 font-display text-xl font-bold">
           {/* Same file as the favicon (src/app/icon.svg). */}
           <Image src="/icon.svg" alt="" width={32} height={32} unoptimized className="size-8" />

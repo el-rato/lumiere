@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { CompassIcon, HomeIcon, ListIcon, SearchIcon, UserIcon } from "./icons";
-import { PROFILE_HREF, isActive } from "./nav-items";
+import { CompassIcon, HomeIcon, ListIcon, SearchIcon, TrophyIcon } from "./icons";
+import { isActive } from "./nav-items";
 
 const TABS = [
   { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/discover", label: "Discover", Icon: CompassIcon },
   { href: "/search", label: "Search", Icon: SearchIcon },
+  { href: "/rankings", label: "Rankings", Icon: TrophyIcon },
   { href: "/my-list", label: "My List", Icon: ListIcon },
-  { href: PROFILE_HREF, label: "Profile", Icon: UserIcon },
 ] as const;
 
-/** Bottom tab bar on phones, within thumb reach. No hamburger menu. */
+/** Bottom tab bar on phones, within thumb reach. Profile is the picture at the top left (MobileProfileLink). No hamburger menu. */
 export function MobileTabBar() {
   return (
     <nav
@@ -36,8 +36,7 @@ function ActiveTabs() {
 
 function Tabs({ pathname }: { pathname: string | null }) {
   return TABS.map(({ href, label, Icon }) => {
-    const active =
-      pathname !== null && (isActive(pathname, href) || (href === PROFILE_HREF && pathname.startsWith("/u/")));
+    const active = pathname !== null && isActive(pathname, href);
     return (
       <li key={href}>
         <Link

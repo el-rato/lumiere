@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/app/sign-in/actions";
 import { getProfile } from "@/lib/auth";
 import { Avatar } from "./avatar";
+import { UserIcon } from "./icons";
 import { ResumePendingAction } from "./list/resume-pending";
 import { PopoverAutoClose } from "./popover-auto-close";
 
@@ -60,6 +61,28 @@ export async function UserMenu() {
       </div>
     </>
   );
+}
+
+/** Phones: your picture at the top left opens your profile (signed out: a person icon that leads to sign-in). Reads the session. */
+export async function MobileProfileLink() {
+  const profile = await getProfile();
+  return (
+    <Link
+      href="/me"
+      aria-label="Your profile"
+      className="-ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-text md:hidden"
+    >
+      {profile ? (
+        <Avatar url={profile.avatarUrl} name={profile.username ?? "You"} className="size-9 text-sm" sizes="36px" />
+      ) : (
+        <UserIcon />
+      )}
+    </Link>
+  );
+}
+
+export function MobileProfileFallback() {
+  return <div className="size-11 shrink-0 md:hidden" aria-hidden="true" />;
 }
 
 export function UserMenuFallback() {

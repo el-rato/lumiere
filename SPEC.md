@@ -159,7 +159,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 **Layout**
 - **Desktop:** one slim top bar: logo · Home · Discover · Rankings · My List · search (centre) · avatar menu (settings, profile, sign out).
-- **Mobile:** bottom tab bar: Home · Discover · Search · My List · Profile, within thumb reach. No hamburger menu.
+- **Mobile:** bottom tab bar: Home · Discover · Search · Rankings · My List, within thumb reach; Profile is your picture at the top left of the header. No hamburger menu.
 
 **Search**
 - Instant results as you type, grouped: Movies, TV, People, Users, Your lists.
