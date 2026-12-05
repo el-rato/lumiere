@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:check": "node scripts/check-db.mjs",
+    "db:verify": "node scripts/check-schema.mjs",
+    "tmdb:check": "node scripts/check-tmdb.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
