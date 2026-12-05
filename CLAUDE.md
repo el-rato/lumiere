@@ -29,6 +29,7 @@ Working: sign-in (incl. optional password), settings (picture, banner, username,
 - `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; jobs: `import-lists` (daily), `refresh-airing` (every few hours), `refresh-stale` (daily), `refresh-ratings` (hourly, MDBList batch within a shared daily budget, `mdblist-budget.ts`), `seed-rankings` (weekly), `rebuild-rankings` (nightly; pg_cron can call `public.rebuild_title_stats()` directly). Run locally with `npm run job -- <name>`.
 - `src/app/settings/` — settings tabs; `actions.ts` holds every settings write (uploads are resized in the browser by `profile-images.tsx`, then checked by file signature on the server). `src/lib/username.ts` — shared username rules.
 - `src/components/` — our own Tailwind components; nav destinations live in `nav-items.ts`.
+- `vercel.json` — pins server functions to Tokyo (`hnd1`), next to the Supabase database (ap-northeast-1). Keep them in the same region.
 
 ## Stack
 Confirmed by the user:
