@@ -17,6 +17,7 @@ const noLimit: Limiter = { limit: async () => ({ success: true, reset: 0 }) };
  * - search: search requests that may call TMDB
  * - signin: password sign-in attempts, per email address
  * - upload: profile picture and banner uploads
+ * - episodes: opening a season whose episodes aren't saved yet (asks TMDB), per user or IP
  */
 const RULES = {
   write: { tokens: 60, window: "1 m" },
@@ -24,6 +25,7 @@ const RULES = {
   search: { tokens: 30, window: "1 m" },
   signin: { tokens: 10, window: "10 m" },
   upload: { tokens: 20, window: "10 m" },
+  episodes: { tokens: 30, window: "1 m" },
 } as const;
 
 export type LimitName = keyof typeof RULES;

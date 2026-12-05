@@ -14,9 +14,16 @@ export function useListAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function run(action: () => Promise<ActionResult>, onDone?: () => void, resume?: Omit<PendingAction, "at">) {
+  /** `optimistic` runs inside the transition, so a `useOptimistic` setter called there shows the change at once. */
+  function run(
+    action: () => Promise<ActionResult>,
+    onDone?: () => void,
+    resume?: Omit<PendingAction, "at">,
+    optimistic?: () => void,
+  ) {
     setError(null);
     startTransition(async () => {
+      optimistic?.();
       const result = await action();
       if (result.ok) {
         onDone?.();

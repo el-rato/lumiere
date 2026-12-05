@@ -2,12 +2,13 @@
 
 import { and, asc, eq, max, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getUser } from "@/lib/auth";
 import { LIST_STATUSES } from "@/lib/list/labels";
-import { positionOf, totalEpisodes } from "@/lib/list/progress";
-import { importTitle } from "@/lib/titles/import";
+import { episodesBefore, nextProgress, positionOf, totalEpisodes } from "@/lib/list/progress";
+import { getOrImportEpisodes, importTitle, type EpisodeRow } from "@/lib/titles/import";
 import { enforceRateLimit, RateLimitError } from "@/lib/ratelimit";
 
 /**
@@ -165,49 +166,121 @@ export async function setScore(titleId: number, score: number | null): Promise<A
   return done();
 }
 
-/** +1 episode. Finishing the last episode of an ended show marks it Completed. */
-export async function addEpisode(titleId: number): Promise<ActionResult> {
-  const id = titleIdSchema.safeParse(titleId);
-  if (!id.success) return fail();
-  const ctx = await begin();
-  if ("ok" in ctx) return ctx;
+type LoadedTitle = NonNullable<Awaited<ReturnType<typeof loadTitle>>>;
+type Entry = Awaited<ReturnType<typeof getEntryRow>>;
 
-  const title = await loadTitle(id.data);
-  if (!title || title.mediaType !== "tv") return fail();
-  const existing = await getEntryRow(ctx.userId, title.id);
-  const total = totalEpisodes(title.seasons);
-  const watched = Math.min((existing?.episodesWatched ?? 0) + 1, total || Number.MAX_SAFE_INTEGER);
-  const finished = total > 0 && watched >= total && title.tvStatus === "ended";
-
-  await saveEntry(ctx.userId, title.id, {
-    status: finished ? "completed" : "watching",
-    ...progressFields(title.seasons, watched),
-    startedOn: existing?.startedOn ?? today(),
-    ...(finished ? { finishedOn: today() } : {}),
+/** Saves a new episode count; the status follows `nextProgress` (src/lib/list/progress.ts). */
+async function saveProgress(userId: string, title: LoadedTitle, existing: Entry, watched: number) {
+  const next = nextProgress(existing, { total: totalEpisodes(title.seasons), ended: title.tvStatus === "ended" }, watched);
+  await saveEntry(userId, title.id, {
+    status: next.status,
+    ...progressFields(title.seasons, next.watched),
+    startedOn: existing?.startedOn ?? (next.watched > 0 ? today() : null),
+    ...(next.status === "completed" ? { finishedOn: existing?.finishedOn ?? today() } : {}),
   });
   return done();
 }
 
-/** Set progress directly (e.g. "watched up to here" on an episode). */
+async function beginTv(titleId: number) {
+  const ctx = await begin();
+  if ("ok" in ctx) return ctx;
+  const title = await loadTitle(titleId);
+  if (!title || title.mediaType !== "tv") return fail();
+  return { userId: ctx.userId, title, existing: await getEntryRow(ctx.userId, title.id) };
+}
+
+/** +1 episode. Finishing the last episode of an ended show marks it Completed. */
+export async function addEpisode(titleId: number): Promise<ActionResult> {
+  const id = titleIdSchema.safeParse(titleId);
+  if (!id.success) return fail();
+  const ctx = await beginTv(id.data);
+  if ("ok" in ctx) return ctx;
+  return saveProgress(ctx.userId, ctx.title, ctx.existing, (ctx.existing?.episodesWatched ?? 0) + 1);
+}
+
+/** Set progress directly, as a count of episodes watched. */
 export async function setEpisodesWatched(titleId: number, watched: number): Promise<ActionResult> {
   const id = titleIdSchema.safeParse(titleId);
   const n = z.number().int().min(0).max(100_000).safeParse(watched);
   if (!id.success || !n.success) return fail();
-  const ctx = await begin();
+  const ctx = await beginTv(id.data);
+  if ("ok" in ctx) return ctx;
+  return saveProgress(ctx.userId, ctx.title, ctx.existing, n.data);
+}
+
+const seasonSchema = z.number().int().min(1).max(1000);
+const episodeSchema = z.number().int().min(1).max(10_000);
+
+/**
+ * Tick or untick one episode. Progress is a position, not a set of episodes:
+ * ticking S2 E5 means everything up to and including it is watched; unticking
+ * it moves progress back to the episode before it.
+ */
+export async function setEpisodeWatched(titleId: number, season: number, episode: number, watched: boolean): Promise<ActionResult> {
+  const id = titleIdSchema.safeParse(titleId);
+  const sn = seasonSchema.safeParse(season);
+  const ep = episodeSchema.safeParse(episode);
+  if (!id.success || !sn.success || !ep.success || typeof watched !== "boolean") return fail();
+  const ctx = await beginTv(id.data);
   if ("ok" in ctx) return ctx;
 
-  const title = await loadTitle(id.data);
-  if (!title || title.mediaType !== "tv") return fail();
-  const existing = await getEntryRow(ctx.userId, title.id);
-  const total = totalEpisodes(title.seasons);
-  const value = total ? Math.min(n.data, total) : n.data;
-  const finished = total > 0 && value >= total && title.tvStatus === "ended";
-  await saveEntry(ctx.userId, title.id, {
-    status: finished ? "completed" : existing?.status === "completed" || !existing ? "watching" : existing.status,
-    ...progressFields(title.seasons, value),
-    startedOn: existing?.startedOn ?? today(),
-  });
-  return done();
+  const s = ctx.title.seasons.find((x) => x.seasonNumber === sn.data);
+  if (!s || ep.data > s.episodeCount) return fail();
+  const position = episodesBefore(ctx.title.seasons, sn.data) + ep.data;
+  const current = ctx.existing?.episodesWatched ?? 0;
+  const value = watched ? Math.max(current, position) : Math.min(current, position - 1);
+  return saveProgress(ctx.userId, ctx.title, ctx.existing, value);
+}
+
+/** Everything up to the end of a season, or its last aired episode while it's still airing. Never moves progress back. */
+export async function markSeasonWatched(titleId: number, season: number): Promise<ActionResult> {
+  const id = titleIdSchema.safeParse(titleId);
+  const sn = seasonSchema.safeParse(season);
+  if (!id.success || !sn.success) return fail();
+  const ctx = await beginTv(id.data);
+  if ("ok" in ctx) return ctx;
+
+  const s = ctx.title.seasons.find((x) => x.seasonNumber === sn.data);
+  if (!s || s.episodeCount === 0) return fail();
+  // Only episodes we've already saved: this never asks TMDB.
+  const saved = await getOrImportEpisodes(ctx.title.id, sn.data, async () => false);
+  const last = saved?.length ? lastAired(saved, s.episodeCount) : s.episodeCount;
+  const position = episodesBefore(ctx.title.seasons, sn.data) + last;
+  return saveProgress(ctx.userId, ctx.title, ctx.existing, Math.max(ctx.existing?.episodesWatched ?? 0, position));
+}
+
+/** Number of the last episode that has aired (episodes with no date count as aired), at most `cap`. */
+function lastAired(episodes: EpisodeRow[], cap: number) {
+  const now = today();
+  const last = episodes.reduce((n, e) => (!e.airDate || e.airDate <= now ? Math.max(n, e.episodeNumber) : n), 0);
+  return Math.min(last, cap);
+}
+
+/**
+ * A season's episodes for the Seasons tab, read when someone opens a season
+ * (never on page load). Readable signed out; only the first open of a season
+ * asks TMDB, and that part is rate limited per user or IP.
+ */
+export async function getSeasonEpisodes(
+  titleId: number,
+  season: number,
+): Promise<{ ok: true; episodes: EpisodeRow[] } | { ok: false; message: string }> {
+  const id = titleIdSchema.safeParse(titleId);
+  const sn = seasonSchema.safeParse(season);
+  if (!id.success || !sn.success) return { ok: false, message: "Couldn't load these episodes." };
+  try {
+    const episodes = await getOrImportEpisodes(id.data, sn.data, async () => {
+      const user = await getUser();
+      const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      await enforceRateLimit("episodes", user?.id ?? `ip:${ip}`);
+      return true;
+    });
+    if (!episodes) return { ok: false, message: "Couldn't find this season." };
+    return { ok: true, episodes };
+  } catch (e) {
+    if (e instanceof RateLimitError) return { ok: false, message: e.message };
+    return { ok: false, message: "Couldn't load these episodes. Try again in a moment." };
+  }
 }
 
 export async function removeFromList(titleId: number): Promise<ActionResult> {
