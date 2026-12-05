@@ -18,6 +18,8 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: { default: "Lumiere", template: "%s · Lumiere" },
   description: "Track the movies and shows you watch, rate them, and find what to watch next.",
+  // Google Search Console ownership check for the OAuth consent screen's homepage.
+  verification: { google: "yn5TsrN3ZrjAwTc39KhVj2oTKxuZj1_CUXSbK0bD9yc" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
