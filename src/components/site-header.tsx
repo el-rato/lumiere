@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SearchIcon } from "./icons";
+import { DownloadIcon, SearchIcon } from "./icons";
 import { MainNav } from "./main-nav";
 import { MobileProfileFallback, MobileProfileLink, UserMenu, UserMenuFallback } from "./user-menu";
 
@@ -25,7 +25,17 @@ export function SiteHeader() {
           <SearchIcon />
           <span className="flex-1">Search movies, shows, people…</span>
         </Link>
-        <div className="ml-auto sm:ml-0">
+        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+          {/* Hidden inside the installed app (display-mode: standalone), where it would be pointless. */}
+          <Link
+            href="/app"
+            aria-label="Get the app"
+            title="Get the app"
+            className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-text xl:w-auto xl:gap-2 xl:border xl:border-line xl:px-3 xl:text-[15px] xl:font-semibold standalone:hidden"
+          >
+            <DownloadIcon />
+            <span className="hidden whitespace-nowrap xl:inline">Get the app</span>
+          </Link>
           <Suspense fallback={<UserMenuFallback />}>
             <UserMenu />
           </Suspense>

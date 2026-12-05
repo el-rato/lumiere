@@ -44,6 +44,9 @@
   }
 }
 
+/* Running as the installed app (Android app or home-screen install); used to hide "Get the app". */
+@custom-variant standalone (@media (display-mode: standalone));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
