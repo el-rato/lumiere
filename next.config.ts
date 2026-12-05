@@ -5,6 +5,19 @@ const nextConfig: NextConfig = {
   // Posters and backdrops load straight from TMDB's CDN; no Vercel image optimization (see SPEC.md).
   images: { unoptimized: true },
   partialPrefetching: true,
+  async headers() {
+    return [
+      {
+        // The service worker must never be cached, so app users get updates on their next visit.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   experimental: {
     // Profile pictures and banners are resized in the browser first; this leaves room for a large banner.
     serverActions: { bodySizeLimit: "3mb" },

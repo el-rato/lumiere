@@ -7,7 +7,7 @@ A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers ra
 @AGENTS.md
 
 ## Status
-Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes). Not built yet: recommendations, reviews, data export and account deletion. Setup steps for the external services are in [README.md](README.md).
+Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, "Get the app" page (`/app`: Android APK from GitHub Releases, PWA elsewhere), privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes). Not built yet: recommendations, reviews, data export and account deletion. Setup steps for the external services are in [README.md](README.md).
 
 ## Next.js 16 specifics (this repo)
 - `src/proxy.ts` replaces `middleware.ts` (renamed in Next 16). It only refreshes the Supabase session and redirects signed-out users from private pages.
@@ -29,6 +29,7 @@ Working: sign-in (incl. optional password), settings (picture, banner, username,
 - `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; jobs: `import-lists` (daily), `refresh-airing` (every few hours), `refresh-stale` (daily), `refresh-ratings` (hourly, MDBList batch within a shared daily budget, `mdblist-budget.ts`), `seed-rankings` (weekly), `rebuild-rankings` (nightly; pg_cron can call `public.rebuild_title_stats()` directly). Run locally with `npm run job -- <name>`.
 - `src/app/settings/` — settings tabs; `actions.ts` holds every settings write (uploads are resized in the browser by `profile-images.tsx`, then checked by file signature on the server). `src/lib/username.ts` — shared username rules.
 - `src/components/` — our own Tailwind components; nav destinations live in `nav-items.ts`.
+- Installable app, see SPEC.md "Installable app". Android: `android/` (Trusted Web Activity, Gradle; `android/README.md`), released by `.github/workflows/android.yml` as a GitHub Release on an `android-v*` tag (the repo is public; /app links to the latest release), verified by `public/.well-known/assetlinks.json`, signing key from `scripts/android-keystore.ps1` (kept outside the repo). Other devices (PWA): `src/app/manifest.ts`, `public/sw.js` + `public/offline.html` (bump `VERSION` in sw.js when they change), `src/lib/install-prompt.ts`. The page: `src/app/app/`.
 - `vercel.json` — pins server functions to Tokyo (`hnd1`), next to the Supabase database (ap-northeast-1). Keep them in the same region.
 
 ## Stack

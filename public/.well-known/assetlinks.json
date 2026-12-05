@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.lumiere.android",
+      "sha256_cert_fingerprints": [
+        "AC:05:0D:CB:54:28:8B:B7:2D:60:DA:04:FC:A8:72:48:F2:4F:70:0F:45:D1:56:FE:EC:7B:DC:99:C6:1E:4B:1A"
+      ]
+    }
+  }
+]

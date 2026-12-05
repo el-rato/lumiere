@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { AppRegistration } from "@/components/app-registration";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -20,6 +21,15 @@ export const metadata: Metadata = {
   description: "Track the movies and shows you watch, rate them, and find what to watch next.",
   // Google Search Console ownership check for the OAuth consent screen's homepage.
   verification: { google: "yn5TsrN3ZrjAwTc39KhVj2oTKxuZj1_CUXSbK0bD9yc" },
+  // Installed app on iPhone/iPad ("Add to Home Screen"); the manifest (app/manifest.ts) covers everything else.
+  appleWebApp: { capable: true, title: "Lumiere", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#efece6" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -38,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <SiteFooter />
         <MobileTabBar />
+        <AppRegistration />
       </body>
     </html>
   );
