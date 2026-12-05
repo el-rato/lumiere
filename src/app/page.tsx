@@ -1,39 +1,146 @@
-import { Suspense } from "react";
-import { PosterGrid, PosterGridSkeleton } from "@/components/poster-card";
-import { getListTitles } from "@/lib/titles/import";
+import { io } from "next/cache";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { ContinueCard } from "@/components/list/continue-card";
+import { Poster, PosterRow, PosterRowSkeleton, titleHref, type PosterCardTitle } from "@/components/poster-card";
+import { getUser } from "@/lib/auth";
+import { getContinueWatching } from "@/lib/list/queries";
+import { getHomeRow, getRanking } from "@/lib/tmdb-browse";
 
+/** Home: your own stuff first, then what's popular as plain ranked lists. No banner. */
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-10">
-      <section aria-labelledby="h-continue" className="flex flex-col gap-3">
-        <h2 id="h-continue" className="text-xl font-bold">
-          Continue watching
-        </h2>
-        <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-muted">
-          Shows you&apos;re watching will appear here with a +1 episode button.
-        </p>
-      </section>
+      <Suspense fallback={null}>
+        <YourShows />
+      </Suspense>
 
-      <section aria-labelledby="h-trending" className="flex flex-col gap-3">
-        <h2 id="h-trending" className="text-xl font-bold">
-          Trending this week
-        </h2>
-        <Suspense fallback={<PosterGridSkeleton />}>
-          <Trending />
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+        <Section title="Trending this week" more="/rankings?list=popular">
+          <Suspense fallback={<RankedSkeleton />}>
+            <TrendingList />
+          </Suspense>
+        </Section>
+        <Section title="Popular shows" more="/discover?type=tv">
+          <Suspense fallback={<RankedSkeleton />}>
+            <PopularShows />
+          </Suspense>
+        </Section>
+      </div>
+
+      <Section title="In theaters" more="/discover">
+        <Suspense fallback={<PosterRowSkeleton />}>
+          <InTheaters />
         </Suspense>
-      </section>
+      </Section>
     </div>
   );
 }
 
-async function Trending() {
-  const titles = await getListTitles("trending_week", 18);
-  if (titles.length === 0) {
+function Section({ title, more, children }: { title: string; more?: string; children: ReactNode }) {
+  const id = `h-${title.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+        <h2 id={id} className="text-lg font-bold">
+          {title}
+        </h2>
+        {more && (
+          <Link href={more} className="text-sm text-muted hover:text-text">
+            More
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+async function YourShows() {
+  const user = await getUser();
+  if (!user) {
     return (
-      <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-muted">
-        Nothing here yet. Run the <code>import-lists</code> job to load trending titles from TMDB.
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface px-4 py-3">
+        <span>Keep track of what you watch, rate it, and pick up where you left off.</span>
+        <Link href="/sign-in" className="font-semibold text-accent hover:underline">
+          Sign in to start your list
+        </Link>
       </p>
     );
   }
-  return <PosterGrid titles={titles} />;
+  const rows = await getContinueWatching(user.id, 6);
+  return (
+    <Section title="Continue watching" more="/my-list?tab=watching">
+      {rows.length === 0 ? (
+        <p className="text-muted">Nothing in progress. Mark a show as Watching and it shows up here with a +1 button.</p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map((r) => (
+            <ContinueCard key={r.titleId} row={r} />
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function RankedList({ titles }: { titles: PosterCardTitle[] }) {
+  return (
+    <ol className="flex flex-col">
+      {titles.map((t, i) => (
+        <li key={`${t.mediaType}:${t.tmdbId}`}>
+          <Link href={titleHref(t)} className="group flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-surface">
+            <span className="w-6 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
+            <Poster path={t.posterPath} name="" sizes="40px" className="w-9 shrink-0 rounded-md" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold group-hover:underline">{t.name}</span>
+              <span className="block text-sm text-muted">
+                {t.year ?? "TBA"} · {t.mediaType === "movie" ? "Movie" : "TV"}
+              </span>
+            </span>
+            {t.voteAverage ? (
+              <span className="shrink-0 text-sm text-muted tabular-nums">★ {t.voteAverage.toFixed(1)}</span>
+            ) : null}
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+async function TrendingList() {
+  await io(); // load per request (from TMDB's cache) so a failed fetch is never baked into the page
+  const res = await getRanking("popular").catch(() => null);
+  if (!res?.items.length) return <p className="text-muted">Couldn&apos;t load this right now.</p>;
+  return <RankedList titles={res.items.slice(0, 10)} />;
+}
+
+async function PopularShows() {
+  await io(); // load per request (from TMDB's cache) so a failed fetch is never baked into the page
+  const titles = await getHomeRow("popular_tv").catch(() => []);
+  if (!titles.length) return <p className="text-muted">Couldn&apos;t load this right now.</p>;
+  return <RankedList titles={titles.slice(0, 10)} />;
+}
+
+/** Now playing, minus anything already in the trending list above, so nothing shows twice. */
+async function InTheaters() {
+  await io(); // load per request (from TMDB's cache) so a failed fetch is never baked into the page
+  const [playing, trending] = await Promise.all([
+    getHomeRow("now_playing").catch(() => []),
+    getRanking("popular").catch(() => null),
+  ]);
+  const shown = new Set(trending?.items.slice(0, 10).map((t) => `${t.mediaType}:${t.tmdbId}`));
+  const titles = playing.filter((t) => !shown.has(`${t.mediaType}:${t.tmdbId}`));
+  if (titles.length === 0) return <p className="text-muted">Couldn&apos;t load this right now.</p>;
+  return <PosterRow titles={titles} label="In theaters" />;
+}
+
+function RankedSkeleton() {
+  return (
+    <div className="flex flex-col gap-2" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i} className="h-14 animate-pulse rounded-lg bg-surface" />
+      ))}
+    </div>
+  );
 }

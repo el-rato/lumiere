@@ -32,7 +32,6 @@ export async function tmdbFetch<T>(path: string, params: Record<string, string |
     try {
       res = await fetch(url, {
         headers: { Authorization: `Bearer ${serverEnv().TMDB_READ_ACCESS_TOKEN}`, Accept: "application/json" },
-        cache: "no-store",
         signal: AbortSignal.timeout(15_000),
       });
     } catch (e) {
