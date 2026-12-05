@@ -62,6 +62,14 @@ export async function getSeasonEpisodes(
   });
 }
 
+export async function setNotes(titleId: number, notes: string) {
+  return run((u) => list.setNotes(u, titleId, notes));
+}
+
+export async function setFavorite(titleId: number, favorite: boolean) {
+  return run((u) => list.setFavorite(u, titleId, favorite));
+}
+
 export async function removeFromList(titleId: number) {
   return run((u) => list.removeFromList(u, titleId));
 }

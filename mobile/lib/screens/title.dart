@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/poster.dart';
 import '../widgets/score_chips.dart';
 import '../widgets/status.dart';
+import 'title_community.dart';
 
 /// A movie or show: poster, facts, scores, description, and the main actions (status, score, +1,
 /// watchlists) in a bar at the bottom, always one tap away. Below: Seasons · Where to watch · Cast · More like this.
@@ -54,6 +55,7 @@ class _TitleViewState extends State<_TitleView> {
       if (d.mediaType == MediaType.tv && d.seasons.isNotEmpty) const Option('seasons', 'Seasons'),
       const Option('watch', 'Where to watch'),
       const Option('cast', 'Cast'),
+      Option('reviews', d.reviews.isEmpty ? 'Reviews' : 'Reviews · ${d.reviews.length}'),
       const Option('similar', 'More like this'),
     ];
 
@@ -153,7 +155,7 @@ class _TitleViewState extends State<_TitleView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(d.facts, style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
-                    if (d.score != null || d.rank != null) ...[
+                    if (d.score != null || d.rank != null || (d.breakdown?.total ?? 0) > 0) ...[
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -162,6 +164,8 @@ class _TitleViewState extends State<_TitleView> {
                           if (d.score != null) _Pill(icon: Icons.star_rounded, text: 'Lumiere ${d.score!.toStringAsFixed(1)}'),
                           if (d.rank != null)
                             _Pill(icon: Icons.emoji_events_outlined, text: '#${d.rank} in Top ${d.mediaType == MediaType.movie ? 'Movies' : 'TV'}'),
+                          if ((d.breakdown?.total ?? 0) > 0)
+                            _Pill(icon: Icons.people_outline, text: '${d.breakdown!.total} on Lumiere lists'),
                         ],
                       ),
                     ],
@@ -189,6 +193,10 @@ class _TitleViewState extends State<_TitleView> {
                           label: const Text('Watch the trailer'),
                         ),
                       ),
+                    if (session.signedIn) ...[
+                      const SizedBox(height: 14),
+                      EntryExtras(detail: d),
+                    ],
                     const SizedBox(height: 16),
                   ],
                 ),
@@ -219,6 +227,7 @@ class _TitleViewState extends State<_TitleView> {
               'seasons' => [SliverToBoxAdapter(child: _Seasons(detail: d))],
               'watch' => [SliverToBoxAdapter(child: _WhereToWatch(detail: d))],
               'cast' => [_Cast(detail: d)],
+              'reviews' => [SliverToBoxAdapter(child: ReviewsTab(detail: d))],
               _ => d.similar.isEmpty
                   ? [SliverToBoxAdapter(child: _Note(d.extrasLoaded ? 'No suggestions yet.' : _unavailable))]
                   : [PosterGrid(cards: d.similar)],

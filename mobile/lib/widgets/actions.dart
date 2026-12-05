@@ -179,3 +179,61 @@ Future<void> quickStatusFromCard(BuildContext context, TitleCard card) async {
     run: () => api.quickStatus(card.mediaType, card.tmdbId, status?.api ?? 'remove'),
   );
 }
+
+/// A few lines of text in a bottom sheet (notes, reviews). Returns the text, or null when dismissed.
+Future<String?> askLongText(
+  BuildContext context, {
+  required String title,
+  String? hint,
+  String? help,
+  String initial = '',
+  int maxLength = 500,
+  int minLength = 0,
+  String action = 'Save',
+}) {
+  final controller = TextEditingController(text: initial);
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      final p = context.palette;
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: StatefulBuilder(
+              builder: (context, setSheet) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleLarge),
+                  if (help != null) ...[
+                    const SizedBox(height: 4),
+                    Text(help, style: TextStyle(color: p.muted, fontSize: 13)),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    minLines: 4,
+                    maxLines: 8,
+                    maxLength: maxLength,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) => setSheet(() {}),
+                    decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: controller.text.trim().length < minLength ? null : () => Navigator.pop(context, controller.text.trim()),
+                    child: Text(action),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

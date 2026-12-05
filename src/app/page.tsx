@@ -4,17 +4,24 @@ import { RankNumber } from "@/components/ui";
 import { Suspense, type ReactNode } from "react";
 import { ContinueCard } from "@/components/list/continue-card";
 import { Poster, PosterRow, PosterRowSkeleton, titleHref, type PosterCardTitle } from "@/components/poster-card";
+import { PicksSection } from "@/components/recs";
 import { getUser } from "@/lib/auth";
 import { getContinueWatching } from "@/lib/list/queries";
 import { getHomeRow, getRanking } from "@/lib/tmdb-browse";
 import { withWorldScores } from "@/lib/titles/rankings";
 
-/** Home: your own stuff first, then what's popular as plain ranked lists. No banner. */
-export default function HomePage() {
+/** Home: your own stuff first (continue watching, picks), then what's popular as plain ranked lists. No banner. */
+export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-col gap-10">
       <Suspense fallback={null}>
+        <DeletedNotice searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
         <YourShows />
+      </Suspense>
+      <Suspense fallback={<PosterRowSkeleton />}>
+        <PicksSection Section={Section} />
       </Suspense>
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
@@ -36,6 +43,17 @@ export default function HomePage() {
         </Suspense>
       </Section>
     </div>
+  );
+}
+
+/** After deleting an account (Settings), the browser lands here. */
+async function DeletedNotice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  const { deleted } = await searchParams;
+  if (deleted !== "1") return null;
+  return (
+    <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3">
+      Your account and everything on it has been deleted. Thanks for trying Lumiere.
+    </p>
   );
 }
 

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { addEpisode, removeFromList, setScore, setStatus } from "@/app/actions/list";
 import { statusesFor, statusLabel, type ListStatus } from "@/lib/list/labels";
 import { formatEpisode, positionOf, type SeasonCount } from "@/lib/list/progress";
+import { FavoriteButton, NotesEditor } from "./entry-extras";
 import { ScorePicker } from "./score-picker";
 import { StatusIcon, STATUS_TONE } from "./status";
 import { useListAction } from "./use-list-action";
@@ -13,6 +14,8 @@ type Entry = {
   status: ListStatus;
   score: number | null;
   episodesWatched: number;
+  favorite: boolean;
+  notes: string | null;
 } | null;
 
 /** The action bar on a title page: status, score, +1 episode, watchlists. Everything is one tap. */
@@ -121,6 +124,7 @@ export function TitleActions({
         )}
 
         <WatchlistPicker titleId={titleId} watchlists={watchlists} signedIn={signedIn} />
+        {signedIn && <FavoriteButton titleId={titleId} name={name} favorite={entry?.favorite ?? false} />}
         {extra}
 
         {entry && (
@@ -134,6 +138,8 @@ export function TitleActions({
           </button>
         )}
       </div>
+
+      {entry && <NotesEditor key={entry.notes ?? ""} titleId={titleId} notes={entry.notes} />}
 
       {error && (
         <p role="alert" className="text-sm text-accent">

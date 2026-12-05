@@ -7,6 +7,7 @@ import '../api.dart';
 import '../session.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../widgets/cinematic.dart';
 import '../widgets/common.dart';
 import '../widgets/poster.dart';
 import '../widgets/status.dart';
@@ -39,12 +40,6 @@ class MyProfileScreen extends StatelessWidget {
       },
     );
   }
-}
-
-String _formatTime(int minutes) {
-  final days = minutes ~/ 1440;
-  final hours = (minutes % 1440) ~/ 60;
-  return days > 0 ? '${days}d ${hours}h' : '${hours}h ${minutes % 60}m';
 }
 
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -164,6 +159,19 @@ class ProfileScreen extends StatelessWidget {
                   const SliverToBoxAdapter(child: EmptyState(icon: Icons.lock_outline, title: 'This profile is private'))
                 else if (stats != null) ...[
                   SliverToBoxAdapter(child: _Stats(stats: stats)),
+                  if (u.favorites.isNotEmpty) SliverToBoxAdapter(child: PosterRail(title: 'Favorites', cards: u.favorites))
+                  else if (u.isOwner)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const SectionHeader(title: 'Favorites'),
+                          Text('Pick up to 5 all-time favorites: open a title and tap Add to favorites.', style: TextStyle(color: p.muted)),
+                        ]),
+                      ),
+                    ),
+                  if (u.scoreSpread.any((n) => n > 0)) SliverToBoxAdapter(child: _ScoreSpread(spread: u.scoreSpread)),
+                  if (u.topGenres.isNotEmpty) SliverToBoxAdapter(child: _TopGenres(genres: u.topGenres)),
                   const SliverToBoxAdapter(
                     child: Padding(padding: EdgeInsets.fromLTRB(16, 24, 16, 0), child: SectionHeader(title: 'Recently updated')),
                   ),
@@ -197,8 +205,8 @@ class _Stats extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final tiles = [
+      ('Days watched', (stats.minutes / 1440).toStringAsFixed(1)),
       ('Episodes watched', '${stats.episodes}'),
-      ('Time watched', _formatTime(stats.minutes)),
       ('Average score', stats.meanScore == null ? '–' : '★ ${stats.meanScore}'),
     ];
     return Padding(
@@ -276,6 +284,99 @@ class _Stats extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreSpread extends StatelessWidget {
+  const _ScoreSpread({required this.spread});
+  final List<int> spread;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final most = spread.fold<int>(1, (a, b) => b > a ? b : a);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'How they score'),
+          Semantics(
+            label: [for (var i = 0; i < spread.length; i++) if (spread[i] > 0) '${spread[i]} scored ${i + 1}'].join(', '),
+            child: ExcludeSemantics(
+              child: SizedBox(
+                height: 130,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < spread.length; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (spread[i] > 0) Text('${spread[i]}', style: TextStyle(color: p.muted, fontSize: 11)),
+                              const SizedBox(height: 2),
+                              Container(
+                                height: spread[i] == 0 ? 2 : 4 + 84 * spread[i] / most,
+                                decoration: BoxDecoration(
+                                  color: spread[i] == 0 ? p.line : p.accent.withValues(alpha: 0.85),
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('${i + 1}', style: TextStyle(color: p.muted, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopGenres extends StatelessWidget {
+  const _TopGenres({required this.genres});
+  final List<({String name, int count})> genres;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final most = genres.fold<int>(1, (a, g) => g.count > a ? g.count : a);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'Top genres'),
+          for (final g in genres)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(child: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Text('${g.count} title${g.count == 1 ? '' : 's'}', style: TextStyle(color: p.muted, fontSize: 13)),
+                  ]),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(value: g.count / most, minHeight: 6, color: p.completed, backgroundColor: p.surface2),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

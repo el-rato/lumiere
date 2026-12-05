@@ -16,6 +16,7 @@ import { SeasonList } from "./list/season-list";
 import { TitleActions } from "./list/title-actions";
 import { PosterGrid, PosterGridSkeleton, posterTransitionName } from "./poster-card";
 import { RefreshOnce } from "./refresh-once";
+import { ReviewsPanel } from "./reviews";
 import { ScoreChips } from "./score-chips";
 import { Tabs, type Tab } from "./tabs";
 
@@ -99,6 +100,21 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
       content: (
         <Panel>
           <CastPanel extras={extras} />
+        </Panel>
+      ),
+    },
+    {
+      id: "reviews",
+      label: "Reviews",
+      content: (
+        <Panel>
+          <ReviewsPanel
+            titleId={title.id}
+            mediaType={mediaType}
+            name={title.name}
+            viewerId={profile?.id ?? null}
+            canReview={Boolean(profile?.username)}
+          />
         </Panel>
       ),
     },

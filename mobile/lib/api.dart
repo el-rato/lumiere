@@ -35,6 +35,10 @@ class Api {
     if (session != null && session.isExpired) {
       try {
         session = (await _auth.refreshSession()).session;
+      } on AuthRetryableFetchException {
+        // No connection: fail as a connection error. Sending the expired token would get a 401,
+        // and a 401 signs the user out.
+        rethrow;
       } catch (_) {}
     }
     return {
@@ -111,6 +115,16 @@ class Api {
       '/list/episode-watched', {'titleId': titleId, 'season': season, 'episode': episode, 'watched': watched});
   Future<void> markSeasonWatched(int titleId, int season) => post('/list/season-watched', {'titleId': titleId, 'season': season});
   Future<void> removeFromList(int titleId) => post('/list/remove', {'titleId': titleId});
+  Future<void> setNotes(int titleId, String notes) => post('/list/notes', {'titleId': titleId, 'notes': notes});
+  Future<void> setFavorite(int titleId, bool favorite) => post('/list/favorite', {'titleId': titleId, 'favorite': favorite});
+
+  // --- Reviews and picks ---------------------------------------------------------------
+
+  Future<void> saveReview(int titleId, String body) => post('/reviews/save', {'titleId': titleId, 'body': body});
+  Future<void> deleteReview(int reviewId) => post('/reviews/delete', {'reviewId': reviewId});
+  Future<void> voteHelpful(int reviewId, bool helpful) => post('/reviews/helpful', {'reviewId': reviewId, 'helpful': helpful});
+  Future<Picks> picks() async => Picks(await get('/recs'));
+  Future<void> recFeedback(int titleId, String action) => post('/recs/feedback', {'titleId': titleId, 'action': action});
 
   Future<void> toggleWatchlist(int watchlistId, int titleId) => post('/watchlists/$watchlistId/items', {'titleId': titleId});
   Future<void> createWatchlist(String name, {int? titleId}) => post('/watchlists', {'name': name, 'titleId': titleId});

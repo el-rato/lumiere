@@ -1,8 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getUser } from "@/lib/auth";
+import { deleteAccount as deleteAccountFor } from "@/lib/settings/account";
 import * as settings from "@/lib/settings/mutations";
 import { callbackUrl, siteOrigin } from "@/lib/site-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -127,4 +129,16 @@ export async function setPassword(_prev: FormState, formData: FormData): Promise
     }
   }
   return { ok: "Password saved. You can now sign in with your email and this password." };
+}
+
+/** Deletes the account for good, then signs this browser out. The form asks for the username first. */
+export async function deleteAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getUser();
+  if (!user) return SIGNED_OUT;
+  const supabase = await createSupabaseServerClient();
+  const result = await deleteAccountFor(user.id, supabase, formData.get("confirm"));
+  if (result.error) return result;
+  // The user is gone on Supabase's side; this just clears the cookies here.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+  redirect("/?deleted=1");
 }

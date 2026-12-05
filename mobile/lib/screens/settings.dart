@@ -346,8 +346,81 @@ class _AccountTabState extends State<_AccountTab> {
             child: const Text('Sign out on every device'),
           ),
         ]),
+        _Section(title: 'Your data', children: [
+          Text('A file with everything we keep about you: your list, scores, notes, watchlists, reviews and profile. It opens in your browser to save.',
+              style: TextStyle(color: p.muted)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.download_outlined),
+            onPressed: () async {
+              try {
+                final url = (await api.post('/me/export-link'))['url'] as String?;
+                if (url != null) await openExternal(url);
+              } on ApiException catch (e) {
+                showMessage(e.message);
+              }
+            },
+            label: const Text('Download your data'),
+          ),
+        ]),
+        _Section(title: 'Delete account', children: [
+          Text(
+            "This removes your profile, list, scores, notes, watchlists, reviews and pictures right away. It can't be undone.",
+            style: TextStyle(color: p.muted),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(foregroundColor: p.accent, side: BorderSide(color: p.accent)),
+            onPressed: () => _deleteAccount(context, me),
+            child: const Text('Delete my account'),
+          ),
+        ]),
       ],
     );
+  }
+}
+
+/// Asks for the username, then deletes the account for good and signs out.
+Future<void> _deleteAccount(BuildContext context, Me me) async {
+  final username = me.username ?? 'delete';
+  final controller = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialog) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Everything goes right away and can't be brought back. Download your data first if you want a copy."),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              autocorrect: false,
+              onChanged: (_) => setDialog(() {}),
+              decoration: InputDecoration(labelText: 'Type $username to confirm'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: controller.text.trim().toLowerCase() == username.toLowerCase() ? () => Navigator.pop(context, true) : null,
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await api.post('/me/delete', {'confirm': controller.text.trim()});
+    await session.signOut();
+    if (context.mounted) context.go('/');
+    showMessage('Your account and everything on it has been deleted.');
+  } on ApiException catch (e) {
+    showMessage(e.message);
   }
 }
 

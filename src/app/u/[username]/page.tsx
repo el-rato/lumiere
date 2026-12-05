@@ -8,7 +8,15 @@ import { PosterCard } from "@/components/poster-card";
 import { EmptyState } from "@/components/ui";
 import { getUser } from "@/lib/auth";
 import type { ListStatus } from "@/lib/list/labels";
-import { getProfileBackdrop, getProfileByUsername, getProfileStats, getRecentActivity } from "@/lib/list/queries";
+import {
+  getFavorites,
+  getProfileBackdrop,
+  getProfileByUsername,
+  getProfileStats,
+  getRecentActivity,
+  getScoreSpread,
+  getTopGenres,
+} from "@/lib/list/queries";
 import { tmdbImage } from "@/lib/tmdb-image";
 
 export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
@@ -117,14 +125,17 @@ async function Body({ params }: Pick<PageProps<"/u/[username]">, "params">) {
     );
   }
 
-  const [stats, recent, backdrop] = await Promise.all([
+  const [stats, recent, backdrop, favorites, spread, genres] = await Promise.all([
     getProfileStats(profile.id),
     getRecentActivity(profile.id, 10),
     profile.bannerUrl ? null : getProfileBackdrop(profile.id),
+    getFavorites(profile.id),
+    getScoreSpread(profile.id),
+    getTopGenres(profile.id),
   ]);
   const tiles = [
+    { label: "Days watched", value: (stats.minutes / 1440).toFixed(1), title: formatTime(stats.minutes) },
     { label: "Episodes watched", value: stats.episodes.toLocaleString("en-US") },
-    { label: "Time watched", value: formatTime(stats.minutes) },
     { label: "Average score", value: stats.meanScore ? `★ ${stats.meanScore}` : "–" },
   ];
 
@@ -168,11 +179,44 @@ async function Body({ params }: Pick<PageProps<"/u/[username]">, "params">) {
               className="flex flex-col justify-center gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3 lg:flex-row lg:items-baseline lg:justify-between"
             >
               <span className="text-sm text-muted lg:order-1">{t.label}</span>
-              <span className="text-xl font-extrabold tabular-nums lg:order-2">{t.value}</span>
+              <span className="text-xl font-extrabold tabular-nums lg:order-2" title={t.title}>
+                {t.value}
+              </span>
             </li>
           ))}
         </ul>
       </section>
+
+      {(favorites.length > 0 || isOwner) && (
+        <section aria-labelledby="h-favorites" className="flex flex-col gap-4">
+          <h2 id="h-favorites" className="text-2xl font-extrabold tracking-tight">
+            Favorites
+          </h2>
+          {favorites.length === 0 ? (
+            <p className="text-muted">
+              Pick up to 5 all-time favorites: open a title and tap <span className="font-semibold text-text">Add to favorites</span>.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-3 gap-x-4 gap-y-7 sm:grid-cols-5">
+              {favorites.map((f) => (
+                <li key={`${f.mediaType}:${f.tmdbId}`}>
+                  <PosterCard title={f} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {(spread.some(Boolean) || genres.length > 0) && (
+        <section aria-labelledby="h-taste" className="grid gap-3 md:grid-cols-2">
+          <h2 id="h-taste" className="sr-only">
+            Scores and genres
+          </h2>
+          <ScoreSpread spread={spread} />
+          <TopGenres genres={genres} />
+        </section>
+      )}
 
       <section aria-labelledby="h-recent" className="flex flex-col gap-4">
         <h2 id="h-recent" className="text-2xl font-extrabold tracking-tight">
@@ -206,6 +250,72 @@ async function Body({ params }: Pick<PageProps<"/u/[username]">, "params">) {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+function ScoreSpread({ spread }: { spread: number[] }) {
+  const most = Math.max(...spread, 1);
+  const total = spread.reduce((a, b) => a + b, 0);
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
+      <h3 className="font-bold">How they score</h3>
+      {total === 0 ? (
+        <p className="text-sm text-muted">No scores yet.</p>
+      ) : (
+        <>
+          <ol className="flex h-32 items-end gap-1.5" aria-label="Number of titles given each score">
+            {spread.map((n, i) => (
+              <li key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-xs text-muted tabular-nums">{n || ""}</span>
+                <span
+                  className="w-full rounded-t-md bg-accent/80"
+                  style={{ height: `${(n / most) * 100}%`, minHeight: n ? 4 : 0 }}
+                  aria-hidden="true"
+                />
+                <span className="sr-only">
+                  {n} {n === 1 ? "title" : "titles"} scored {i + 1}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex gap-1.5 border-t border-line pt-1 text-xs text-muted" aria-hidden="true">
+            {spread.map((_, i) => (
+              <span key={i} className="flex-1 text-center tabular-nums">
+                {i + 1}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TopGenres({ genres }: { genres: { id: number; name: string; count: number }[] }) {
+  const most = Math.max(...genres.map((g) => g.count), 1);
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
+      <h3 className="font-bold">Top genres</h3>
+      {genres.length === 0 ? (
+        <p className="text-sm text-muted">Nothing watched yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-2.5">
+          {genres.map((g) => (
+            <li key={g.id} className="flex flex-col gap-1">
+              <span className="flex justify-between text-sm">
+                <span className="font-semibold">{g.name}</span>
+                <span className="text-muted tabular-nums">
+                  {g.count} {g.count === 1 ? "title" : "titles"}
+                </span>
+              </span>
+              <span className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                <span className="block h-full rounded-full bg-st-completed" style={{ width: `${(g.count / most) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

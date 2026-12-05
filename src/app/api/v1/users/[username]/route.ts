@@ -1,6 +1,14 @@
 import type { NextRequest } from "next/server";
 import { apiAuth, handle, json, notFound } from "@/lib/api/server";
-import { getProfileBackdrop, getProfileByUsername, getProfileStats, getRecentActivity } from "@/lib/list/queries";
+import {
+  getFavorites,
+  getProfileBackdrop,
+  getProfileByUsername,
+  getProfileStats,
+  getRecentActivity,
+  getScoreSpread,
+  getTopGenres,
+} from "@/lib/list/queries";
 
 /** A profile page: header, stats and recent activity. Private profiles show only the header to others. */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/users/[username]">) {
@@ -21,13 +29,26 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/users
       createdAt: profile.createdAt,
     };
     if (profile.visibility === "private" && !isOwner) {
-      return json({ profile: header, isOwner, isPrivate: true, stats: null, recent: [], backdropPath: null });
+      return json({
+        profile: header,
+        isOwner,
+        isPrivate: true,
+        stats: null,
+        recent: [],
+        backdropPath: null,
+        favorites: [],
+        scoreSpread: null,
+        topGenres: [],
+      });
     }
-    const [stats, recent, backdropPath] = await Promise.all([
+    const [stats, recent, backdropPath, favorites, scoreSpread, topGenres] = await Promise.all([
       getProfileStats(profile.id),
       getRecentActivity(profile.id, 12),
       profile.bannerUrl ? null : getProfileBackdrop(profile.id),
+      getFavorites(profile.id),
+      getScoreSpread(profile.id),
+      getTopGenres(profile.id),
     ]);
-    return json({ profile: header, isOwner, isPrivate: false, stats, recent, backdropPath });
+    return json({ profile: header, isOwner, isPrivate: false, stats, recent, backdropPath, favorites, scoreSpread, topGenres });
   });
 }

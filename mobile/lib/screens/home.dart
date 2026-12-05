@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/cinematic.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/picks.dart';
 
 class _HomeData {
   _HomeData(Json j)
@@ -79,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (!data.signedIn) const _SignInCard(),
                     if (data.continueWatching != null)
                       ContinueRail(rows: data.continueWatching!, onMore: () => context.go('/my-list')),
+                    if (data.signedIn) const PicksSection(),
                     PosterRail(
                       title: 'Top 10 this week',
                       cards: data.trending,

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import type { Region } from "@/lib/regions";
-import { changeEmail, setPassword, updatePreferences, updateProfile, type FormState } from "./actions";
+import { changeEmail, deleteAccount, setPassword, updatePreferences, updateProfile, type FormState } from "./actions";
 
 export const field = "min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-text";
 const submit =
@@ -216,6 +216,42 @@ export function PreferencesForm({
       </label>
 
       <Footer pending={pending} label="Save preferences" state={state} />
+    </form>
+  );
+}
+
+/** Delete the account for good. Typing the username makes it hard to do by accident. */
+export function DeleteAccountForm({ username }: { username: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(deleteAccount, {});
+  const [typed, setTyped] = useState("");
+  const matches = typed.trim().toLowerCase() === username.toLowerCase();
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <p className="text-sm text-muted">
+        This removes your profile, list, scores, notes, watchlists, reviews and pictures right away. It can&apos;t be
+        undone. Download your data first if you want a copy.
+      </p>
+      <Field id="confirm-delete" label={`Type your username, ${username}, to confirm`}>
+        <input
+          id="confirm-delete"
+          name="confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          className={field}
+        />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          disabled={pending || !matches}
+          className="flex min-h-11 items-center justify-center rounded-xl border border-accent px-5 font-bold text-accent transition active:scale-95 disabled:opacity-50"
+        >
+          {pending ? "Deleting…" : "Delete my account"}
+        </button>
+        <Result state={state} />
+      </div>
     </form>
   );
 }

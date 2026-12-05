@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Shared layout for the privacy policy and terms: a readable column with numbered sections. */
 
 export const CONTACT_EMAIL = "rup.acharjee18@gmail.com";
-export const LEGAL_UPDATED = "5 December 2026";
+export const LEGAL_UPDATED = "6 December 2026";
 
 export function LegalPage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
   return (

@@ -291,6 +291,61 @@ export async function removeFromList(userId: string, titleId: unknown): Promise<
 }
 
 // ---------------------------------------------------------------------------
+// Notes and favorites
+// ---------------------------------------------------------------------------
+
+export const MAX_FAVORITES = 5;
+const notesSchema = z.string().max(2000, "Keep notes under 2,000 characters.");
+
+/** Private notes on a list entry (only the owner ever sees them). Empty text clears them. */
+export async function setNotes(userId: string, titleId: unknown, notes: unknown): Promise<ActionResult> {
+  const id = titleIdSchema.safeParse(titleId);
+  const text = notesSchema.safeParse(typeof notes === "string" ? notes.replace(/\r\n/g, "\n").trim() : notes ?? "");
+  if (!id.success) return fail();
+  if (!text.success) return fail(text.error.issues[0]?.message);
+  const limited = await limitWrite(userId);
+  if (limited) return limited;
+  const updated = await db
+    .update(schema.listEntries)
+    .set({ notes: text.data || null })
+    .where(and(eq(schema.listEntries.userId, userId), eq(schema.listEntries.titleId, id.data)))
+    .returning({ titleId: schema.listEntries.titleId });
+  return updated.length ? ok() : fail("Add it to your list first.");
+}
+
+/** One of the user's (up to 5) favorites, shown on their profile. A title not on the list is added as Completed. */
+export async function setFavorite(userId: string, titleId: unknown, favorite: unknown): Promise<ActionResult> {
+  const id = titleIdSchema.safeParse(titleId);
+  if (!id.success || typeof favorite !== "boolean") return fail();
+  const limited = await limitWrite(userId);
+  if (limited) return limited;
+  const existing = await getEntryRow(userId, id.data);
+  if (!favorite) {
+    if (existing) await saveEntry(userId, id.data, { status: existing.status, favorite: false });
+    return ok();
+  }
+  if (existing?.favorite) return ok();
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.listEntries)
+    .where(and(eq(schema.listEntries.userId, userId), eq(schema.listEntries.favorite, true)));
+  if (n >= MAX_FAVORITES) return fail(`You can pick ${MAX_FAVORITES} favorites. Remove one first (on your profile or its page).`);
+  if (existing) {
+    await saveEntry(userId, id.data, { status: existing.status, favorite: true });
+    return ok();
+  }
+  const title = await loadTitle(id.data);
+  if (!title) return fail();
+  await saveEntry(userId, id.data, {
+    status: "completed",
+    favorite: true,
+    finishedOn: today(),
+    ...(title.mediaType === "tv" ? progressFields(title.seasons, totalEpisodes(title.seasons)) : {}),
+  });
+  return ok();
+}
+
+// ---------------------------------------------------------------------------
 // Watchlists
 // ---------------------------------------------------------------------------
 

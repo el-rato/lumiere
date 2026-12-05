@@ -4,7 +4,7 @@ import { signOut, signOutEverywhere } from "@/app/sign-in/actions";
 import { Tabs } from "@/components/tabs";
 import { getProfile, getUser, hasPassword } from "@/lib/auth";
 import { REGION_OPTIONS } from "@/lib/regions";
-import { EmailForm, PasswordForm, PreferencesForm, ProfileForm } from "./forms";
+import { DeleteAccountForm, EmailForm, PasswordForm, PreferencesForm, ProfileForm } from "./forms";
 import { ProfileImages } from "./profile-images";
 
 export const metadata = { title: "Settings" };
@@ -106,6 +106,22 @@ async function Body({ searchParams }: Pick<PageProps<"/settings">, "searchParams
                       </button>
                     </form>
                   </div>
+                </Card>
+                <Card title="Your data">
+                  <p className="text-sm text-muted">
+                    A file with everything we keep about you: your list, scores, notes, watchlists, reviews and profile.
+                  </p>
+                  {/* A plain link: the route sends the file as a download. */}
+                  <a
+                    href="/download-data"
+                    download
+                    className="flex min-h-11 w-fit items-center rounded-xl border border-line bg-surface-2 px-4 font-semibold hover:border-muted"
+                  >
+                    Download your data
+                  </a>
+                </Card>
+                <Card title="Delete account">
+                  <DeleteAccountForm username={profile.username} />
                 </Card>
               </div>
             ),

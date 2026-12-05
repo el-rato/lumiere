@@ -76,13 +76,15 @@ Candidates are then filtered (nothing already on the user's list or dismissed), 
 **Where picks show up**
 - Home: **For You** row, plus **Because you liked X** rows.
 - Title page: **If you like this** (similar titles).
-- Watchlist: **What to watch tonight**, picked from the user's own watchlists.
+- Home: **What to watch tonight**, picked from the user's own watchlists and Plan to Watch, with the runtime in the reason.
 - Every pick shows a one-line reason ("Because you rated Severance 9", "You like sci-fi thrillers").
 
 **When it's computed**
 - A rating, status change or feedback marks the user's taste as out of date.
 - Picks are recomputed on the next page load if out of date, then cached in `recs_cache`, so they update right after a rating rather than waiting for a job.
-- Title feature vectors are built when a title is first saved. Feature weights are recalculated by a nightly pg_cron job as the catalog grows, and vectors rebuilt in batches.
+- Picks are also recomputed once they're a day old. A user needs at least one liked title (a good score, Completed or Watching, a favorite or More like this); until then Home shows a "Rate a few titles" card linking to `/welcome/rate`.
+- Title feature vectors are built on demand for seed and candidate titles that lack one (`ensureVectors`). The `build-features` cron job (`src/lib/recs/features.ts`, nightly) recalculates the IDF weights in SQL as the catalog grows and rebuilds vectors in batches.
+- Code: `src/lib/recs/engine.ts` (`getRecs`, `computeRecs`, `saveFeedback`). Rows: For you (20, at most 5 per seed), up to 2 "Because you liked X" rows (only with 2+ seeds, never repeating For you), and What to watch tonight.
 - Total running cost of the engine: $0 beyond the database.
 
 **Switching to a paid embeddings API later**
@@ -95,6 +97,13 @@ The engine is built so a paid provider can be turned on with configuration, not 
   - `EMBEDDINGS_API_KEY`, `EMBEDDINGS_MODEL`
 - A backfill script fills embeddings for the existing catalog in batches, under the provider's rate limits, and can be stopped and resumed. Until a title has a paid embedding, it falls back to its free vector.
 - Turning the paid provider off again just means setting the variable back; nothing is deleted.
+
+## Reviews, notes and favorites
+- **Reviews:** one per user per title, 10–500 characters, needs a username, rate-limited. Shown on the title page's Reviews tab: the viewer's own first, then most helpful, then newest. Authors with a private profile are hidden from everyone else. "Helpful" votes (not on your own review). Authors delete their own; moderators and admins can delete any. Code: `src/lib/reviews.ts`.
+- **Status breakdown:** the Reviews tab opens with how many people have the title on their list, per status, and our users' average score. Totals only, no names.
+- **Notes:** private, up to 2,000 characters, on an existing list entry.
+- **Favorites:** up to 5, shown first on the profile. Favoriting a title that isn't on the list adds it as Completed.
+- **Profile stats:** days watched, episodes watched, average score, score spread (1–10), top 5 genres (titles not on Plan to Watch). Hidden with the rest of a private profile.
 
 ## Watchlists
 Plan to Watch is the built-in watchlist: every title marked with that status. On top of it, users can create **their own named watchlists** (e.g. "Weekend binge", "Movies with mom", "Scary October").
@@ -143,7 +152,7 @@ Run by **Supabase pg_cron**, which can run on any schedule for free.
 
 **Privacy and account control**
 - Profile and each watchlist: public, unlisted or private.
-- Download my data (lists, scores, reviews as CSV/JSON) and delete my account (deletes the Supabase user; everything else cascades from `profiles`).
+- Download my data (one JSON file: account, profile, list with notes, season scores, watchlists, reviews, suggestion feedback) and delete my account (type the username to confirm; removes the user's pictures, then deletes the Supabase user and everything cascades from `profiles`). Both in Settings > Account and the app. The app can't save files, so it gets a signed 5-minute link to `/download-data` (`src/lib/settings/export-link.ts`). Code: `src/lib/settings/account.ts`.
 - Minimum age 13; adult titles hidden by default.
 
 ## Navigation and UX
