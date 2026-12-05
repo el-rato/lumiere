@@ -8,7 +8,7 @@ import { rankingHref } from "@/lib/ranking-href";
 import { getRanking } from "@/lib/tmdb-browse";
 import { fallbackDescription } from "@/lib/titles/describe";
 import type { ExtRating } from "@/lib/titles/ext-rating";
-import { getRankedTitles, getRankingGenres, RANKING_PAGE_SIZE, type RankedTitle } from "@/lib/titles/rankings";
+import { getRankedTitles, getRankingGenres, RANKING_PAGE_SIZE, withWorldScores, type RankedTitle } from "@/lib/titles/rankings";
 
 export const metadata = { title: "Rankings" };
 
@@ -172,7 +172,8 @@ function OurRow({ title: t, rank, genres }: { title: RankedTitle; rank: number; 
 }
 
 async function TmdbRanking({ list, page }: { list: "popular" | "airing" | ListValue; page: number }) {
-  const res = await getRanking(list as "popular" | "airing", page).catch(() => null);
+  const tmdb = await getRanking(list as "popular" | "airing", page).catch(() => null);
+  const res = tmdb && { ...tmdb, items: await withWorldScores(tmdb.items) };
   const today = await getToday();
   return (
     <>
@@ -210,7 +211,7 @@ async function TmdbRanking({ list, page }: { list: "popular" | "airing" | ListVa
                     </div>
                     <div className="flex shrink-0 flex-col items-end">
                       <span className="text-xl font-extrabold">{t.voteAverage > 0 ? `★ ${t.voteAverage.toFixed(1)}` : "New"}</span>
-                      <span className="text-xs text-muted">{t.voteCount.toLocaleString("en-US")} votes</span>
+                      {t.voteCount > 0 && <span className="text-xs text-muted">{t.voteCount.toLocaleString("en-US")} votes</span>}
                     </div>
                   </Link>
                 </li>

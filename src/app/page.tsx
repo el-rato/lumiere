@@ -7,6 +7,7 @@ import { Poster, PosterRow, PosterRowSkeleton, titleHref, type PosterCardTitle }
 import { getUser } from "@/lib/auth";
 import { getContinueWatching } from "@/lib/list/queries";
 import { getHomeRow, getRanking } from "@/lib/tmdb-browse";
+import { withWorldScores } from "@/lib/titles/rankings";
 
 /** Home: your own stuff first, then what's popular as plain ranked lists. No banner. */
 export default function HomePage() {
@@ -113,14 +114,14 @@ async function TrendingList() {
   await io(); // load per request (from TMDB's cache) so a failed fetch is never baked into the page
   const res = await getRanking("popular").catch(() => null);
   if (!res?.items.length) return <p className="text-muted">Couldn&apos;t load this right now.</p>;
-  return <RankedList titles={res.items.slice(0, 10)} />;
+  return <RankedList titles={await withWorldScores(res.items.slice(0, 10))} />;
 }
 
 async function PopularShows() {
   await io(); // load per request (from TMDB's cache) so a failed fetch is never baked into the page
   const titles = await getHomeRow("popular_tv").catch(() => []);
   if (!titles.length) return <p className="text-muted">Couldn&apos;t load this right now.</p>;
-  return <RankedList titles={titles.slice(0, 10)} />;
+  return <RankedList titles={await withWorldScores(titles.slice(0, 10))} />;
 }
 
 /** Now playing, minus anything already in the trending list above, so nothing shows twice. */

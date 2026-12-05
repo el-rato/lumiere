@@ -181,6 +181,41 @@ export async function getRankedTitles(f: RankingFilters) {
   };
 }
 
+type TitleKey = { mediaType: MediaType; tmdbId: number };
+
+/** World scores (0–100, see drizzle/0010) for a batch of titles, keyed "movie:123". Titles we haven't stored or scored yet are left out. */
+async function getWorldScores(items: TitleKey[]) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(RANKINGS_TAG);
+
+  if (items.length === 0) return {} as Record<string, number>;
+  const pairs = sql.join(
+    items.map((i) => sql`(${i.mediaType}::media_type, ${i.tmdbId}::int)`),
+    sql`, `,
+  );
+  const rows = await db
+    .select({ mediaType: schema.titles.mediaType, tmdbId: schema.titles.tmdbId, world: schema.titleStats.worldScore })
+    .from(schema.titleStats)
+    .innerJoin(schema.titles, eq(schema.titles.id, schema.titleStats.titleId))
+    .where(and(isNotNull(schema.titleStats.worldScore), sql`(${schema.titles.mediaType}, ${schema.titles.tmdbId}) in (${pairs})`));
+  return Object.fromEntries(rows.map((r) => [`${r.mediaType}:${r.tmdbId}`, r.world!]));
+}
+
+/**
+ * Swaps each card's TMDB rating for our world score (out of 10). A title the
+ * nightly rebuild hasn't scored yet keeps TMDB's number until then.
+ */
+export async function withWorldScores<T extends TitleKey & { voteAverage?: number }>(titles: T[]): Promise<T[]> {
+  const scores = await getWorldScores(titles.map(({ mediaType, tmdbId }) => ({ mediaType, tmdbId }))).catch(
+    () => ({}) as Record<string, number>,
+  );
+  return titles.map((t) => {
+    const world = scores[`${t.mediaType}:${t.tmdbId}`];
+    return world === undefined ? t : { ...t, voteAverage: world / 10 };
+  });
+}
+
 /** Genres that appear in rankings, for the filter. */
 export async function getRankingGenres(mediaType: MediaType) {
   "use cache";

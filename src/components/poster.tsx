@@ -9,7 +9,7 @@ export type PosterCardTitle = {
   name: string;
   year: number | null;
   posterPath: string | null;
-  /** TMDB community rating, shown small under the title. */
+  /** Rating out of 10 shown small under the title: TMDB's, swapped for our world score by PosterGrid/PosterRow. */
   voteAverage?: number;
 };
 

@@ -3,6 +3,7 @@ import { ViewTransition, type ReactNode } from "react";
 import { getUser } from "@/lib/auth";
 import type { ListStatus } from "@/lib/list/labels";
 import { getEntriesForTmdb } from "@/lib/list/queries";
+import { withWorldScores } from "@/lib/titles/rankings";
 import { QuickAdd } from "./list/quick-add";
 import { Poster, titleHref, type PosterCardTitle } from "./poster";
 import { ScrollRow } from "./scroll-row";
@@ -57,8 +58,8 @@ async function statusesFor(titles: PosterCardTitle[]) {
 
 const key = (t: PosterCardTitle) => `${t.mediaType}:${t.tmdbId}`;
 
-export async function PosterGrid({ titles }: { titles: PosterCardTitle[] }) {
-  const statusOf = await statusesFor(titles);
+export async function PosterGrid({ titles: raw }: { titles: PosterCardTitle[] }) {
+  const [titles, statusOf] = await Promise.all([withWorldScores(raw), statusesFor(raw)]);
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 lg:grid-cols-5">
       {titles.map((t, i) => (
@@ -81,8 +82,8 @@ function ragged(i: number, n: number) {
 }
 
 /** One horizontally scrolling row with arrows on desktop. */
-export async function PosterRow({ titles, label = "Titles" }: { titles: PosterCardTitle[]; label?: string }) {
-  const statusOf = await statusesFor(titles);
+export async function PosterRow({ titles: raw, label = "Titles" }: { titles: PosterCardTitle[]; label?: string }) {
+  const [titles, statusOf] = await Promise.all([withWorldScores(raw), statusesFor(raw)]);
   return (
     <ScrollRow label={label}>
       {titles.map((t) => (
