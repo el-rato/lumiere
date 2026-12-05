@@ -66,6 +66,11 @@ export const profiles = pgTable(
     /** Null until the user picks one on first sign-in. 3–20 chars, unique case-insensitively. */
     username: varchar("username", { length: 20 }),
     avatarUrl: text("avatar_url"),
+    /** Wide image across the top of the profile. Null shows a backdrop from the user's list. */
+    bannerUrl: text("banner_url"),
+    /** 0–100, which part of the banner stays in view (vertical focus). */
+    bannerFocus: smallint("banner_focus").notNull().default(50),
+    bio: varchar("bio", { length: 200 }),
     role: userRole("role").notNull().default("user"),
     visibility: visibility("visibility").notNull().default("public"),
     /** Adding to a watchlist also adds the title as Plan to Watch. */

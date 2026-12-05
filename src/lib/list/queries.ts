@@ -129,6 +129,8 @@ export async function getProfileStats(userId: string) {
       completed: sql<number>`count(*) filter (where ${schema.listEntries.status} = 'completed')::int`,
       watching: sql<number>`count(*) filter (where ${schema.listEntries.status} = 'watching')::int`,
       planned: sql<number>`count(*) filter (where ${schema.listEntries.status} = 'plan_to_watch')::int`,
+      onHold: sql<number>`count(*) filter (where ${schema.listEntries.status} = 'on_hold')::int`,
+      dropped: sql<number>`count(*) filter (where ${schema.listEntries.status} = 'dropped')::int`,
       episodes: sql<number>`coalesce(sum(${schema.listEntries.episodesWatched}) filter (where ${schema.titles.mediaType} = 'tv'), 0)::int`,
       minutes: sql<number>`coalesce(sum(case
           when ${schema.titles.mediaType} = 'movie' and ${schema.listEntries.status} = 'completed' then coalesce(${schema.titles.runtime}, 0)
@@ -140,6 +142,19 @@ export async function getProfileStats(userId: string) {
     .innerJoin(schema.titles, eq(schema.titles.id, schema.listEntries.titleId))
     .where(eq(schema.listEntries.userId, userId));
   return row;
+}
+
+/** A backdrop for profiles without their own banner: their best-scored, then latest, title that has one. */
+export async function getProfileBackdrop(userId: string) {
+  await io();
+  const [row] = await db
+    .select({ backdropPath: schema.titles.backdropPath })
+    .from(schema.listEntries)
+    .innerJoin(schema.titles, eq(schema.titles.id, schema.listEntries.titleId))
+    .where(and(eq(schema.listEntries.userId, userId), sql`${schema.titles.backdropPath} is not null`))
+    .orderBy(sql`${schema.listEntries.score} desc nulls last`, desc(schema.listEntries.updatedAt))
+    .limit(1);
+  return row?.backdropPath ?? null;
 }
 
 export async function getRecentActivity(userId: string, limit = 12) {
@@ -168,6 +183,9 @@ export async function getProfileByUsername(username: string) {
       id: schema.profiles.id,
       username: schema.profiles.username,
       avatarUrl: schema.profiles.avatarUrl,
+      bannerUrl: schema.profiles.bannerUrl,
+      bannerFocus: schema.profiles.bannerFocus,
+      bio: schema.profiles.bio,
       visibility: schema.profiles.visibility,
       createdAt: schema.profiles.createdAt,
     })
