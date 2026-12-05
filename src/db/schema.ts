@@ -157,6 +157,28 @@ export const episodes = pgTable(
   (t) => [unique("episodes_season_number_unique").on(t.seasonId, t.episodeNumber), index("episodes_air_date_idx").on(t.airDate)],
 ).enableRLS();
 
+/** Curated lists copied from TMDB (trending, popular, ...), refreshed by a scheduled job. */
+export const tmdbListName = pgEnum("tmdb_list_name", [
+  "trending_week",
+  "popular_movies",
+  "popular_tv",
+  "now_playing_movies",
+  "on_the_air_tv",
+]);
+
+export const tmdbLists = pgTable(
+  "tmdb_lists",
+  {
+    list: tmdbListName("list").notNull(),
+    titleId: integer("title_id")
+      .notNull()
+      .references(() => titles.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.list, t.titleId] }), index("tmdb_lists_order_idx").on(t.list, t.position)],
+).enableRLS();
+
 // ---------------------------------------------------------------------------
 // Lists, scores, reviews
 // ---------------------------------------------------------------------------

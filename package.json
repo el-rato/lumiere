@@ -13,7 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "node scripts/check-db.mjs",
     "db:verify": "node scripts/check-schema.mjs",
-    "tmdb:check": "node scripts/check-tmdb.mjs"
+    "tmdb:check": "node scripts/check-tmdb.mjs",
+    "job": "node scripts/run-job.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

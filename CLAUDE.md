@@ -20,7 +20,9 @@ Scaffolded: app shell, navigation, sign-in flow, database schema and helpers are
 - `src/env.ts` — validated env vars (`publicEnv()`, `serverEnv()`); `.env.example` lists them all.
 - `src/lib/auth.ts` — `getUser()`, `getProfile()`, `requireUser()`, `safeNextPath()`. `src/lib/supabase/` — server, browser and proxy clients (auth only).
 - `src/lib/tmdb.ts` (server-only fetch with retries), `src/lib/tmdb-image.ts` (CDN URLs), `src/lib/ratelimit.ts` (`enforceRateLimit`), `src/lib/recs/vectorizer.ts` (free feature hashing + switchable interface).
-- `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; register jobs in `JOBS`.
+- `src/lib/titles/import.ts` — the only code that calls TMDB for titles: `importTitle`, `getOrImportTitle` (first view), list import and refresh jobs, plus page read helpers. Read functions start with `await io()` (Partial Prefetching).
+- `src/components/title-page.tsx` — shared movie/TV page; `poster-card.tsx` — poster grid.
+- `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; jobs: `import-lists` (daily), `refresh-airing` (every few hours), `refresh-stale` (daily). Run locally with `npm run job -- <name>`.
 - `src/components/` — our own Tailwind components; nav destinations live in `nav-items.ts`.
 
 ## Stack
@@ -72,5 +74,7 @@ Development is on Windows; give shell commands in PowerShell.
 - `npm run db:generate` — create a migration from `src/db/schema.ts`
 - `npm run db:migrate` — apply migrations to Supabase (uses `DIRECT_URL`)
 - `npm run db:studio` — browse the database
+- `npm run db:check` / `db:verify` / `tmdb:check` — read-only checks of connections, schema and the TMDB token
+- `npm run job -- import-lists` — run a scheduled job against the dev server (or pass a base URL)
 
 No test runner is set up yet.

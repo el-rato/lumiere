@@ -32,6 +32,29 @@ Create an account, verify your sending domain, and use its SMTP credentials in S
 ### Vercel
 Import the repository, add every variable from `.env.example` under Project Settings > Environment Variables, and deploy.
 
+## Loading titles
+
+With `npm run dev` running, load genres and the trending/popular lists from TMDB:
+
+```
+npm run job -- import-lists
+```
+
+Any other title is imported the first time someone opens its page.
+
+In production, Supabase pg_cron runs the jobs. In the Supabase SQL editor (after enabling the `pg_cron` and `pg_net` extensions, and saving the secret in Vault as `cron_secret`):
+
+```sql
+select cron.schedule('import-lists', '0 4 * * *', $$
+  select net.http_post(
+    url := 'https://YOUR-DOMAIN/api/cron/import-lists',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 300000
+  ) $$);
+select cron.schedule('refresh-airing', '0 */4 * * *', $$ select net.http_post(url := 'https://YOUR-DOMAIN/api/cron/refresh-airing', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))) $$);
+select cron.schedule('refresh-stale', '30 4 * * *', $$ select net.http_post(url := 'https://YOUR-DOMAIN/api/cron/refresh-stale', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))) $$);
+```
+
 ## Commands
 
 | Command | What it does |

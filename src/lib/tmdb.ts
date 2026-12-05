@@ -28,10 +28,19 @@ export async function tmdbFetch<T>(path: string, params: Record<string, string |
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${serverEnv().TMDB_READ_ACCESS_TOKEN}`, Accept: "application/json" },
-      cache: "no-store",
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { Authorization: `Bearer ${serverEnv().TMDB_READ_ACCESS_TOKEN}`, Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (e) {
+      // Network hiccups (connection reset, timeout): wait and retry.
+      if (attempt === 2) throw e;
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      continue;
+    }
     if (res.ok) return (await res.json()) as T;
     // Back off on rate limiting (TMDB returns 429) and transient errors.
     if (res.status === 429 || res.status >= 500) {

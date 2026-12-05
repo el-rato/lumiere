@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { serverEnv } from "@/env";
+import { importLists, refreshAiring, refreshStale } from "@/lib/titles/import";
 
 /**
  * Jobs that need TMDB, triggered by Supabase pg_cron through pg_net:
@@ -13,9 +14,16 @@ import { serverEnv } from "@/env";
  */
 
 const JOBS: Record<string, () => Promise<unknown>> = {
-  // "refresh-airing": refreshAiringShows,
-  // "refresh-trending": refreshTrending,
+  /** Genres + trending/popular/now-playing lists and their titles. Daily. */
+  "import-lists": () => importLists(),
+  /** Airing shows older than a day, 25 per run. Every few hours. */
+  "refresh-airing": () => refreshAiring(),
+  /** Anything older than 30 days, 50 per run. Daily. */
+  "refresh-stale": () => refreshStale(),
 };
+
+/** Allow long imports (seconds). Vercel caps this by plan. */
+export const maxDuration = 300;
 
 function authorized(request: NextRequest) {
   const expected = Buffer.from(`Bearer ${serverEnv().CRON_SECRET}`);

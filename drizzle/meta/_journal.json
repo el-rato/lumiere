@@ -22,6 +22,13 @@
       "when": 1796426579169,
       "tag": "0002_auth_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796429554445,
+      "tag": "0003_tmdb_lists",
+      "breakpoints": true
     }
   ]
 }

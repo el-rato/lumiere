@@ -1,0 +1,380 @@
+import "server-only";
+import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { io } from "next/cache";
+import { db, schema } from "@/db";
+import { TmdbError, tmdbFetch, type MediaType } from "@/lib/tmdb";
+import type { TmdbGenre, TmdbListItem, TmdbMovieDetails, TmdbPage, TmdbTvDetails } from "@/lib/tmdb-types";
+
+/**
+ * Copies titles from TMDB into our database. Pages read from the database;
+ * only these functions (first view of an unknown title, scheduled jobs) call TMDB.
+ */
+
+type TitleRow = typeof schema.titles.$inferSelect;
+type ListName = (typeof schema.tmdbListName.enumValues)[number];
+
+/** How long a saved title is considered fresh before it's refreshed from TMDB. */
+const FRESH_FOR_MS = {
+  airing: 24 * 60 * 60 * 1000,
+  default: 30 * 24 * 60 * 60 * 1000,
+};
+
+export function isStale(title: Pick<TitleRow, "cachedAt" | "tvStatus">, now = Date.now()) {
+  const maxAge = title.tvStatus === "airing" ? FRESH_FOR_MS.airing : FRESH_FOR_MS.default;
+  return now - title.cachedAt.getTime() > maxAge;
+}
+
+const yearOf = (date: string | null | undefined) => (date ? Number(date.slice(0, 4)) || null : null);
+const dateOrNull = (date: string | null | undefined) => (date ? date : null);
+const decadeOf = (year: number | null) => (year ? Math.floor(year / 10) * 10 : null);
+
+/** Fetch one title from TMDB and save it (title, seasons, recommendation features). Returns the saved row, or null if TMDB has no such title. */
+export async function importTitle(mediaType: MediaType, tmdbId: number): Promise<TitleRow | null> {
+  try {
+    return mediaType === "movie" ? await importMovie(tmdbId) : await importTv(tmdbId);
+  } catch (e) {
+    if (e instanceof TmdbError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+async function importMovie(tmdbId: number) {
+  const m = await tmdbFetch<TmdbMovieDetails>(`/movie/${tmdbId}`, { append_to_response: "keywords,credits" });
+  const year = yearOf(m.release_date);
+  const values = {
+    mediaType: "movie" as const,
+    tmdbId: m.id,
+    name: m.title,
+    originalName: m.original_title,
+    originalLanguage: m.original_language,
+    overview: m.overview || null,
+    year,
+    releaseDate: dateOrNull(m.release_date),
+    posterPath: m.poster_path,
+    backdropPath: m.backdrop_path,
+    genreIds: m.genres.map((g) => g.id),
+    runtime: m.runtime || null,
+    episodeRuntime: null,
+    tvStatus: null,
+    numberOfSeasons: null,
+    numberOfEpisodes: null,
+    tmdbPopularity: m.popularity,
+    adult: m.adult,
+    cachedAt: new Date(),
+  };
+
+  return db.transaction(async (tx) => {
+    const [title] = await upsertTitle(tx, values);
+    await upsertFeatures(tx, title.id, {
+      genreIds: values.genreIds,
+      keywordIds: m.keywords?.keywords.map((k) => k.id) ?? [],
+      directorIds: m.credits?.crew.filter((c) => c.job === "Director").map((c) => c.id) ?? [],
+      creatorIds: [],
+      topCastIds: topCast(m.credits?.cast),
+      decade: decadeOf(year),
+      originalLanguage: m.original_language,
+    });
+    return title;
+  });
+}
+
+async function importTv(tmdbId: number) {
+  const t = await tmdbFetch<TmdbTvDetails>(`/tv/${tmdbId}`, { append_to_response: "keywords,credits" });
+  const year = yearOf(t.first_air_date);
+  const airing = t.in_production || ["Returning Series", "In Production", "Planned", "Pilot"].includes(t.status);
+  const values = {
+    mediaType: "tv" as const,
+    tmdbId: t.id,
+    name: t.name,
+    originalName: t.original_name,
+    originalLanguage: t.original_language,
+    overview: t.overview || null,
+    year,
+    releaseDate: dateOrNull(t.first_air_date),
+    posterPath: t.poster_path,
+    backdropPath: t.backdrop_path,
+    genreIds: t.genres.map((g) => g.id),
+    runtime: null,
+    episodeRuntime: t.episode_run_time[0] ?? t.last_episode_to_air?.runtime ?? null,
+    tvStatus: airing ? ("airing" as const) : ("ended" as const),
+    numberOfSeasons: t.number_of_seasons,
+    numberOfEpisodes: t.number_of_episodes,
+    tmdbPopularity: t.popularity,
+    adult: t.adult,
+    cachedAt: new Date(),
+  };
+
+  return db.transaction(async (tx) => {
+    const [title] = await upsertTitle(tx, values);
+    // Season 0 is "Specials" on TMDB; it's saved but not counted towards progress.
+    if (t.seasons.length > 0) {
+      await tx
+        .insert(schema.seasons)
+        .values(
+          t.seasons.map((s) => ({
+            titleId: title.id,
+            seasonNumber: s.season_number,
+            name: s.name,
+            episodeCount: s.episode_count,
+            airDate: dateOrNull(s.air_date),
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [schema.seasons.titleId, schema.seasons.seasonNumber],
+          set: {
+            name: sql`excluded.name`,
+            episodeCount: sql`excluded.episode_count`,
+            airDate: sql`excluded.air_date`,
+          },
+        });
+    }
+    await upsertFeatures(tx, title.id, {
+      genreIds: values.genreIds,
+      keywordIds: t.keywords?.results.map((k) => k.id) ?? [],
+      directorIds: [],
+      creatorIds: t.created_by.map((c) => c.id),
+      topCastIds: topCast(t.credits?.cast),
+      decade: decadeOf(year),
+      originalLanguage: t.original_language,
+    });
+    return title;
+  });
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function upsertTitle(tx: Tx, values: typeof schema.titles.$inferInsert) {
+  // The conflict key (media_type, tmdb_id) stays as it is; everything else is refreshed.
+  const updatable: Partial<typeof schema.titles.$inferInsert> = { ...values };
+  delete updatable.mediaType;
+  delete updatable.tmdbId;
+  return tx
+    .insert(schema.titles)
+    .values(values)
+    .onConflictDoUpdate({ target: [schema.titles.mediaType, schema.titles.tmdbId], set: updatable })
+    .returning();
+}
+
+/** Features for recommendations. The vector itself is built later by a job that knows the IDF weights. */
+function upsertFeatures(tx: Tx, titleId: number, f: Omit<typeof schema.titleFeatures.$inferInsert, "titleId">) {
+  return tx
+    .insert(schema.titleFeatures)
+    .values({ titleId, ...f })
+    .onConflictDoUpdate({ target: schema.titleFeatures.titleId, set: f });
+}
+
+function topCast(cast: { id: number; order: number }[] | undefined) {
+  return (cast ?? [])
+    .toSorted((a, b) => a.order - b.order)
+    .slice(0, 5)
+    .map((c) => c.id);
+}
+
+/** Run `fn` over `items` with at most `limit` running at once (keeps us under TMDB's rate limit). */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        results[i] = { status: "fulfilled", value: await fn(items[i]) };
+      } catch (reason) {
+        results[i] = { status: "rejected", reason };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+const IMPORT_CONCURRENCY = 6;
+
+function errorMessage(e: unknown) {
+  if (e instanceof Error) {
+    const cause = e.cause instanceof Error ? `: ${e.cause.message}` : "";
+    return `${e.message.split("\n")[0].slice(0, 200)}${cause}`;
+  }
+  return String(e);
+}
+
+// ---------------------------------------------------------------------------
+// Reading titles for pages
+// ---------------------------------------------------------------------------
+
+/**
+ * A title for its page: from our database, or imported from TMDB on its first view.
+ * A stale title is returned as-is; call `refreshIfStale` after the response (see `after()`).
+ */
+export async function getOrImportTitle(mediaType: MediaType, tmdbId: number): Promise<TitleRow | null> {
+  await io(); // request-time work (see src/lib/supabase/server.ts)
+  const [existing] = await db
+    .select()
+    .from(schema.titles)
+    .where(and(eq(schema.titles.mediaType, mediaType), eq(schema.titles.tmdbId, tmdbId)))
+    .limit(1);
+  if (existing) return existing;
+  return importTitle(mediaType, tmdbId);
+}
+
+export async function refreshIfStale(title: TitleRow) {
+  if (isStale(title)) await importTitle(title.mediaType, title.tmdbId);
+}
+
+export async function getSeasons(titleId: number) {
+  await io();
+  return db
+    .select()
+    .from(schema.seasons)
+    .where(eq(schema.seasons.titleId, titleId))
+    .orderBy(asc(schema.seasons.seasonNumber));
+}
+
+export async function getGenreNames(ids: number[]) {
+  if (ids.length === 0) return [];
+  await io();
+  const rows = await db.select().from(schema.genres).where(inArray(schema.genres.id, ids));
+  const byId = new Map(rows.map((g) => [g.id, g.name]));
+  return ids.map((id) => byId.get(id)).filter((n): n is string => Boolean(n));
+}
+
+/** Titles in one of the TMDB lists, in order. */
+export async function getListTitles(list: ListName, limit = 20) {
+  await io();
+  return db
+    .select({
+      mediaType: schema.titles.mediaType,
+      tmdbId: schema.titles.tmdbId,
+      name: schema.titles.name,
+      year: schema.titles.year,
+      posterPath: schema.titles.posterPath,
+    })
+    .from(schema.tmdbLists)
+    .innerJoin(schema.titles, eq(schema.titles.id, schema.tmdbLists.titleId))
+    .where(and(eq(schema.tmdbLists.list, list), eq(schema.titles.adult, false)))
+    .orderBy(asc(schema.tmdbLists.position))
+    .limit(limit);
+}
+
+// ---------------------------------------------------------------------------
+// Scheduled jobs
+// ---------------------------------------------------------------------------
+
+export async function importGenres() {
+  const [movie, tv] = await Promise.all([
+    tmdbFetch<{ genres: TmdbGenre[] }>("/genre/movie/list"),
+    tmdbFetch<{ genres: TmdbGenre[] }>("/genre/tv/list"),
+  ]);
+  const all = new Map<number, string>();
+  for (const g of [...movie.genres, ...tv.genres]) all.set(g.id, g.name);
+  const rows = [...all].map(([id, name]) => ({ id, name }));
+  await db
+    .insert(schema.genres)
+    .values(rows)
+    .onConflictDoUpdate({ target: schema.genres.id, set: { name: sql`excluded.name` } });
+  return rows.length;
+}
+
+const LIST_SOURCES: Record<ListName, { path: string; mediaType?: MediaType; pages: number }> = {
+  trending_week: { path: "/trending/all/week", pages: 2 },
+  popular_movies: { path: "/movie/popular", mediaType: "movie", pages: 1 },
+  popular_tv: { path: "/tv/popular", mediaType: "tv", pages: 1 },
+  now_playing_movies: { path: "/movie/now_playing", mediaType: "movie", pages: 1 },
+  on_the_air_tv: { path: "/tv/on_the_air", mediaType: "tv", pages: 1 },
+};
+
+/**
+ * Refresh genres and every TMDB list: fetch each list, import its titles
+ * (skipping ones that are already fresh), then replace the list's rows.
+ */
+export async function importLists() {
+  const genres = await importGenres();
+
+  // 1. Collect list entries.
+  const entries = new Map<ListName, { mediaType: MediaType; tmdbId: number }[]>();
+  for (const [list, source] of Object.entries(LIST_SOURCES) as [ListName, (typeof LIST_SOURCES)[ListName]][]) {
+    const items: { mediaType: MediaType; tmdbId: number }[] = [];
+    for (let page = 1; page <= source.pages; page++) {
+      const res = await tmdbFetch<TmdbPage<TmdbListItem>>(source.path, { page });
+      for (const r of res.results) {
+        const mediaType = source.mediaType ?? r.media_type;
+        if (mediaType === "movie" || mediaType === "tv") items.push({ mediaType, tmdbId: r.id });
+      }
+    }
+    entries.set(list, items);
+  }
+
+  // 2. Import each unique title unless we already have a fresh copy.
+  const unique = new Map<string, { mediaType: MediaType; tmdbId: number }>();
+  for (const items of entries.values()) for (const i of items) unique.set(`${i.mediaType}:${i.tmdbId}`, i);
+  const existing = await db
+    .select({
+      id: schema.titles.id,
+      mediaType: schema.titles.mediaType,
+      tmdbId: schema.titles.tmdbId,
+      cachedAt: schema.titles.cachedAt,
+      tvStatus: schema.titles.tvStatus,
+    })
+    .from(schema.titles)
+    .where(
+      inArray(
+        schema.titles.tmdbId,
+        [...unique.values()].map((u) => u.tmdbId),
+      ),
+    );
+  const ids = new Map<string, number>();
+  for (const e of existing) if (!isStale(e)) ids.set(`${e.mediaType}:${e.tmdbId}`, e.id);
+
+  const toImport = [...unique.entries()].filter(([key]) => !ids.has(key));
+  const results = await mapLimit(toImport, IMPORT_CONCURRENCY, ([, i]) => importTitle(i.mediaType, i.tmdbId));
+  const failed: { title: string; reason: string }[] = [];
+  results.forEach((r, n) => {
+    const [key] = toImport[n];
+    if (r.status === "fulfilled" && r.value) ids.set(key, r.value.id);
+    else failed.push({ title: key, reason: r.status === "fulfilled" ? "not found on TMDB" : errorMessage(r.reason) });
+  });
+  if (failed.length) console.error("importLists: some titles failed", failed);
+
+  // 3. Replace each list's rows.
+  await db.transaction(async (tx) => {
+    for (const [list, items] of entries) {
+      await tx.delete(schema.tmdbLists).where(eq(schema.tmdbLists.list, list));
+      const seen = new Set<number>();
+      const rows = items.flatMap((i, position) => {
+        const titleId = ids.get(`${i.mediaType}:${i.tmdbId}`);
+        if (!titleId || seen.has(titleId)) return [];
+        seen.add(titleId);
+        return [{ list, titleId, position }];
+      });
+      if (rows.length) await tx.insert(schema.tmdbLists).values(rows);
+    }
+  });
+
+  return { genres, imported: toImport.length - failed.length, alreadyFresh: unique.size - toImport.length, failed };
+}
+
+/** Refresh airing shows whose data is over a day old, oldest first. Run every few hours. */
+export async function refreshAiring(batchSize = 25) {
+  const cutoff = new Date(Date.now() - FRESH_FOR_MS.airing);
+  const due = await db
+    .select({ mediaType: schema.titles.mediaType, tmdbId: schema.titles.tmdbId })
+    .from(schema.titles)
+    .where(and(eq(schema.titles.tvStatus, "airing"), lt(schema.titles.cachedAt, cutoff)))
+    .orderBy(asc(schema.titles.cachedAt))
+    .limit(batchSize);
+  const results = await mapLimit(due, IMPORT_CONCURRENCY, (t) => importTitle(t.mediaType, t.tmdbId));
+  return { refreshed: results.filter((r) => r.status === "fulfilled").length, failed: results.filter((r) => r.status === "rejected").length };
+}
+
+/** Refresh any other title (movies, ended shows) older than 30 days, oldest first. Run daily. */
+export async function refreshStale(batchSize = 50) {
+  const cutoff = new Date(Date.now() - FRESH_FOR_MS.default);
+  const due = await db
+    .select({ mediaType: schema.titles.mediaType, tmdbId: schema.titles.tmdbId })
+    .from(schema.titles)
+    .where(lt(schema.titles.cachedAt, cutoff))
+    .orderBy(asc(schema.titles.cachedAt))
+    .limit(batchSize);
+  const results = await mapLimit(due, IMPORT_CONCURRENCY, (t) => importTitle(t.mediaType, t.tmdbId));
+  return { refreshed: results.filter((r) => r.status === "fulfilled").length, failed: results.filter((r) => r.status === "rejected").length };
+}
