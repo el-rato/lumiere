@@ -13,7 +13,16 @@ declare global {
 
 function createDb(): Db {
   // DATABASE_URL is Supabase's transaction pooler (port 6543), which doesn't support prepared statements.
-  const client = postgres(serverEnv().DATABASE_URL, { prepare: false, max: 5 });
+  // The pooler (or the network) silently drops idle connections; reusing one makes a query hang for
+  // minutes before the socket errors. So close idle connections quickly, recycle all of them every few
+  // minutes, and give up on a connection attempt after 10 seconds.
+  const client = postgres(serverEnv().DATABASE_URL, {
+    prepare: false,
+    max: 5,
+    idle_timeout: 20,
+    max_lifetime: 60 * 5,
+    connect_timeout: 10,
+  });
   return drizzle(client, { schema });
 }
 
