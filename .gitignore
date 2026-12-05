@@ -41,11 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# android app (see android/README.md); never commit the signing key
-/android/.gradle/
-/android/build/
-/android/app/build/
-/android/local.properties
+# android app (see mobile/README.md; build files are ignored in mobile/); never commit the signing key
 *.p12
 *.jks
 *.keystore
