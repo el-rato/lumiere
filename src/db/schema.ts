@@ -102,6 +102,8 @@ export const titles = pgTable(
     originalName: text("original_name"),
     originalLanguage: varchar("original_language", { length: 8 }),
     overview: text("overview"),
+    /** Language of `overview` when TMDB had no English one (e.g. "fr"); null means English. */
+    overviewLanguage: varchar("overview_language", { length: 8 }),
     year: smallint("year"),
     releaseDate: date("release_date"),
     posterPath: text("poster_path"),

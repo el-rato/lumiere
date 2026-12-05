@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { TmdbError, tmdbFetch, type MediaType } from "@/lib/tmdb";
@@ -17,10 +17,37 @@ type ListName = (typeof schema.tmdbListName.enumValues)[number];
 const FRESH_FOR_MS = {
   airing: 24 * 60 * 60 * 1000,
   default: 30 * 24 * 60 * 60 * 1000,
+  /** No English description yet (common for new non-English releases): check again soon. */
+  missingOverview: 3 * 24 * 60 * 60 * 1000,
 };
 
-export function isStale(title: Pick<TitleRow, "cachedAt" | "tvStatus">, now = Date.now()) {
-  const maxAge = title.tvStatus === "airing" ? FRESH_FOR_MS.airing : FRESH_FOR_MS.default;
+const needsEnglishOverview = (t: Pick<TitleRow, "overview" | "overviewLanguage">) => !t.overview || t.overviewLanguage !== null;
+
+type Translation = { iso_639_1: string; iso_3166_1: string; data?: { overview?: string } };
+
+/**
+ * TMDB only returns an English overview when someone has written one. When it's
+ * missing, use another English region's text, then the original language's, then any.
+ */
+async function overviewFor(mediaType: MediaType, tmdbId: number, english: string, originalLanguage: string) {
+  if (english.trim()) return { overview: english.trim(), overviewLanguage: null };
+  const res = await tmdbFetch<{ translations: Translation[] }>(`/${mediaType}/${tmdbId}/translations`).catch(() => null);
+  const withText = (res?.translations ?? []).filter((t) => t.data?.overview?.trim());
+  const pick =
+    withText.find((t) => t.iso_639_1 === "en") ??
+    withText.find((t) => t.iso_639_1 === originalLanguage) ??
+    withText[0];
+  if (!pick) return { overview: null, overviewLanguage: null };
+  return { overview: pick.data!.overview!.trim(), overviewLanguage: pick.iso_639_1 === "en" ? null : pick.iso_639_1 };
+}
+
+export function isStale(title: Pick<TitleRow, "cachedAt" | "tvStatus" | "overview" | "overviewLanguage">, now = Date.now()) {
+  const maxAge =
+    title.tvStatus === "airing"
+      ? FRESH_FOR_MS.airing
+      : needsEnglishOverview(title)
+        ? FRESH_FOR_MS.missingOverview
+        : FRESH_FOR_MS.default;
   return now - title.cachedAt.getTime() > maxAge;
 }
 
@@ -47,7 +74,7 @@ async function importMovie(tmdbId: number) {
     name: m.title,
     originalName: m.original_title,
     originalLanguage: m.original_language,
-    overview: m.overview || null,
+    ...(await overviewFor("movie", m.id, m.overview, m.original_language)),
     year,
     releaseDate: dateOrNull(m.release_date),
     posterPath: m.poster_path,
@@ -88,7 +115,7 @@ async function importTv(tmdbId: number) {
     name: t.name,
     originalName: t.original_name,
     originalLanguage: t.original_language,
-    overview: t.overview || null,
+    ...(await overviewFor("tv", t.id, t.overview, t.original_language)),
     year,
     releaseDate: dateOrNull(t.first_air_date),
     posterPath: t.poster_path,
@@ -314,6 +341,8 @@ export async function importLists() {
       tmdbId: schema.titles.tmdbId,
       cachedAt: schema.titles.cachedAt,
       tvStatus: schema.titles.tvStatus,
+      overview: schema.titles.overview,
+      overviewLanguage: schema.titles.overviewLanguage,
     })
     .from(schema.titles)
     .where(
@@ -366,13 +395,25 @@ export async function refreshAiring(batchSize = 25) {
   return { refreshed: results.filter((r) => r.status === "fulfilled").length, failed: results.filter((r) => r.status === "rejected").length };
 }
 
-/** Refresh any other title (movies, ended shows) older than 30 days, oldest first. Run daily. */
+/**
+ * Refresh any other title (movies, ended shows) older than 30 days, and titles
+ * still without an English description after 3 days, oldest first. Run daily.
+ */
 export async function refreshStale(batchSize = 50) {
   const cutoff = new Date(Date.now() - FRESH_FOR_MS.default);
+  const missingCutoff = new Date(Date.now() - FRESH_FOR_MS.missingOverview);
   const due = await db
     .select({ mediaType: schema.titles.mediaType, tmdbId: schema.titles.tmdbId })
     .from(schema.titles)
-    .where(lt(schema.titles.cachedAt, cutoff))
+    .where(
+      or(
+        lt(schema.titles.cachedAt, cutoff),
+        and(
+          or(isNull(schema.titles.overview), isNotNull(schema.titles.overviewLanguage)),
+          lt(schema.titles.cachedAt, missingCutoff),
+        ),
+      ),
+    )
     .orderBy(asc(schema.titles.cachedAt))
     .limit(batchSize);
   const results = await mapLimit(due, IMPORT_CONCURRENCY, (t) => importTitle(t.mediaType, t.tmdbId));
