@@ -133,6 +133,7 @@ function OurRow({ title: t, rank, genres }: { title: RankedTitle; rank: number; 
   const imdb = pick(t.extRatings, "imdb");
   const rt = pick(t.extRatings, "tomatoes");
   const meta = pick(t.extRatings, "metacritic");
+  const letterboxd = pick(t.extRatings, "letterboxd");
   return (
     <Link
       href={titleHref(t)}
@@ -155,6 +156,9 @@ function OurRow({ title: t, rank, genres }: { title: RankedTitle; rank: number; 
             </span>
           )}
           {meta !== null && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-muted">Metascore {Math.round(meta)}</span>}
+          {letterboxd !== null && (
+            <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-muted">Letterboxd {letterboxd.toFixed(1)}/5</span>
+          )}
         </span>
       </div>
       <div className="flex shrink-0 flex-col items-end" title="MyMovieList score, out of 10">
