@@ -1,6 +1,5 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { findSubgenre, subgenreParams } from "@/lib/subgenres";
 import { tmdbFetch, type MediaType } from "@/lib/tmdb";
 import type { TmdbGenre, TmdbPage } from "@/lib/tmdb-types";
 
@@ -91,8 +90,6 @@ export async function getGenres(mediaType: MediaType) {
 export type DiscoverFilters = {
   mediaType: MediaType;
   genre?: number;
-  /** Subgenre slug; replaces `genre` with the subgenre's own query (see src/lib/subgenres.ts). */
-  sub?: string;
   decade?: number;
   sort: "popular" | "top" | "new";
   page: number;
@@ -103,12 +100,10 @@ export async function discoverTitles(f: DiscoverFilters) {
   cacheLife("hours");
   const dateField = f.mediaType === "movie" ? "primary_release_date" : "first_air_date";
   const today = new Date().toISOString().slice(0, 10);
-  const sub = findSubgenre(f.mediaType, f.sub);
   const params: Record<string, string | number | undefined> = {
     page: f.page,
     include_adult: "false",
     with_genres: f.genre,
-    ...(sub && subgenreParams(sub.query)),
     sort_by: f.sort === "top" ? "vote_average.desc" : f.sort === "new" ? `${dateField}.desc` : "popularity.desc",
     "vote_count.gte": f.sort === "top" ? 500 : f.sort === "new" ? 20 : 50,
     [`${dateField}.lte`]: today,
