@@ -7,6 +7,9 @@ import { PendingNote } from "./pending-note";
 
 export const metadata = { title: "Sign in" };
 
+/** Discord sign-in is hidden until it's switched on in Supabase (Authentication > Sign In / Providers). */
+const SHOW_DISCORD = false;
+
 const ERRORS: Record<string, string> = {
   link: "That sign-in link didn't work or has expired. Try again.",
   provider: "Couldn't start sign-in. Try again.",
@@ -47,9 +50,11 @@ function Forms({ next, error }: { next: string; error?: string }) {
         <button name="provider" value="google" className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink">
           Continue with Google
         </button>
-        <button name="provider" value="discord" className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink">
-          Continue with Discord
-        </button>
+        {SHOW_DISCORD && (
+          <button name="provider" value="discord" className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink">
+            Continue with Discord
+          </button>
+        )}
       </form>
       <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />

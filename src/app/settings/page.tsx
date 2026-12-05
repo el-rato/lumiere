@@ -100,7 +100,7 @@ async function Body({ searchParams }: Pick<PageProps<"/settings">, "searchParams
                     )}
                   </ul>
                   <p className="text-sm text-muted">
-                    Signing in with Google or Discord using the same email as this account lands you here too.
+                    Signing in with Google using the same email as this account lands you here too.
                   </p>
                 </Card>
                 <Card title="Sessions">

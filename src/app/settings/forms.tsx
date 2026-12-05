@@ -119,8 +119,8 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     <form action={action} className="flex flex-col gap-4">
       <p className="text-sm text-muted">
         {hasPassword
-          ? "You can sign in with your email and password, as well as Google, Discord or an email link."
-          : "Optional. Set one to also sign in with your email and a password. Google, Discord and email links keep working."}
+          ? "You can sign in with your email and password, as well as Google or an email link."
+          : "Optional. Set one to also sign in with your email and a password. Google and email links keep working."}
       </p>
       <Field id="password" label={hasPassword ? "New password" : "Password"} help="At least 8 characters.">
         <input
