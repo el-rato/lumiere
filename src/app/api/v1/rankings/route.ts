@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
         name: t.name,
         year: t.year,
         posterPath: t.posterPath,
+        backdropPath: t.backdropPath, // The app's artwork cards for the top three.
         genres: t.genreIds.map((g) => genreName.get(g)).filter((g): g is string => Boolean(g)).slice(0, 2),
         overview: null,
         score: t.score / 10,
@@ -72,6 +73,7 @@ export async function GET(request: NextRequest) {
       name: t.name,
       year: t.year,
       posterPath: t.posterPath,
+      backdropPath: t.backdropPath,
       genres: [t.mediaType === "movie" ? "Movie" : "TV"],
       overview: t.overview || null,
       score: t.voteAverage > 0 ? t.voteAverage : null,

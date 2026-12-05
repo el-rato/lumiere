@@ -69,6 +69,8 @@ extension PaletteOf on BuildContext {
   Palette get palette => Theme.of(this).extension<Palette>()!;
 }
 
+const _display = 'PlayfairDisplay';
+
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
   final scheme = ColorScheme(
@@ -90,15 +92,20 @@ ThemeData buildTheme(Brightness brightness) {
     outline: p.line,
     outlineVariant: p.line,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  // Same fonts as the website: Plus Jakarta Sans for text, Playfair Display for big headings.
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: 'PlusJakartaSans');
   final text = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
   return base.copyWith(
     scaffoldBackgroundColor: p.bg,
     extensions: [p],
     textTheme: text.copyWith(
-      headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      displayLarge: text.displayLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
+      displayMedium: text.displayMedium?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
+      displaySmall: text.displaySmall?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
+      headlineLarge: text.headlineLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+      headlineMedium: text.headlineMedium?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900, letterSpacing: -0.3),
+      headlineSmall: text.headlineSmall?.copyWith(fontFamily: _display, fontWeight: FontWeight.w700),
+      titleLarge: text.titleLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w700),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     ),
     appBarTheme: AppBarTheme(
@@ -111,7 +118,10 @@ ThemeData buildTheme(Brightness brightness) {
       titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: p.surface,
+      backgroundColor: p.bg,
+      height: 68,
+      shadowColor: Colors.black,
+      elevation: 8,
       indicatorColor: p.surface2,
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStatePropertyAll(text.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
@@ -125,7 +135,7 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.line)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.surface,
@@ -182,6 +192,11 @@ ThemeData buildTheme(Brightness brightness) {
       labelColor: p.text,
       unselectedLabelColor: p.muted,
       indicatorColor: p.text,
+      indicator: UnderlineTabIndicator(
+        borderSide: BorderSide(color: p.text, width: 3),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+      ),
+      indicatorSize: TabBarIndicatorSize.label,
       dividerColor: p.line,
       labelStyle: const TextStyle(fontWeight: FontWeight.w700),
       tabAlignment: TabAlignment.start,

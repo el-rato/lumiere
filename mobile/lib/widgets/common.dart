@@ -17,7 +17,7 @@ Future<void> openExternal(String url) async {
 /// Loads data, shows a spinner the first time, keeps the old data on screen while reloading,
 /// and reloads whenever one of [reloadOn] changes (e.g. the user's list).
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder, this.reloadOn = const [], this.fullPage = false});
+  const Loader({super.key, required this.load, required this.builder, this.reloadOn = const [], this.fullPage = false, this.placeholder});
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
@@ -26,6 +26,9 @@ class Loader<T> extends StatefulWidget {
   /// A whole pushed screen (title, profile, watchlist): while loading or after an error, show a
   /// page with a back button instead of bare content.
   final bool fullPage;
+
+  /// Shown while loading, instead of a spinner (e.g. shimmering shapes of the page).
+  final Widget? placeholder;
 
   @override
   State<Loader<T>> createState() => _LoaderState<T>();
@@ -77,12 +80,22 @@ class _LoaderState<T> extends State<Loader<T>> {
   Widget build(BuildContext context) {
     if (_hasData) return widget.builder(context, _data as T, _reload);
     final Widget body = _error != null
-        ? ErrorView(error: _error!, onRetry: () {
-            setState(() => _error = null);
-            _reload();
-          })
-        : const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
-    return widget.fullPage ? Scaffold(appBar: AppBar(), body: body) : body;
+        ? ErrorView(
+            error: _error!,
+            onRetry: () {
+              setState(() => _error = null);
+              _reload();
+            },
+          )
+        : widget.placeholder ?? const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
+    if (!widget.fullPage) return body;
+    // A placeholder fills the page under a see-through bar, like the page it stands in for.
+    final overlay = widget.placeholder != null && _error == null;
+    return Scaffold(
+      extendBodyBehindAppBar: overlay,
+      appBar: AppBar(backgroundColor: overlay ? Colors.transparent : null),
+      body: body,
+    );
   }
 }
 
@@ -96,7 +109,11 @@ class ErrorView extends StatelessWidget {
     final needsSignIn = error is ApiException && (error as ApiException).needsSignIn;
     return EmptyState(
       title: needsSignIn ? 'Sign in to see this' : "Couldn't load this",
-      message: needsSignIn ? null : error is ApiException ? '$error' : 'Check your connection and try again.',
+      message: needsSignIn
+          ? null
+          : error is ApiException
+          ? '$error'
+          : 'Check your connection and try again.',
       action: needsSignIn
           ? FilledButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in'))
           : OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
@@ -120,12 +137,20 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Icon(icon, size: 40, color: p.muted)),
+            if (icon != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Icon(icon, size: 40, color: p.muted),
+              ),
             Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
             if (message != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(message!, textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
+                child: Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.muted),
+                ),
               ),
             if (action != null) Padding(padding: const EdgeInsets.only(top: 16), child: action!),
           ],
@@ -143,18 +168,21 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.only(bottom: 6),
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            ),
+          ),
           if (onMore != null)
             TextButton(
               onPressed: onMore,
               style: TextButton.styleFrom(foregroundColor: p.muted, minimumSize: const Size(48, 40)),
-              child: const Text('More'),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('See all'), Icon(Icons.chevron_right, size: 20)]),
             ),
         ],
       ),
@@ -184,11 +212,14 @@ class Avatar extends StatelessWidget {
   }
 
   Widget _letter(double hue, String letter) => ColoredBox(
-        color: HSLColor.fromAHSL(1, hue, 0.15, 0.32).toColor(),
-        child: Center(
-          child: Text(letter, style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w800, color: const Color(0xFFECE7DF))),
-        ),
-      );
+    color: HSLColor.fromAHSL(1, hue, 0.15, 0.32).toColor(),
+    child: Center(
+      child: Text(
+        letter,
+        style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w800, color: const Color(0xFFECE7DF)),
+      ),
+    ),
+  );
 }
 
 /// The "Profile" spot at the top left of every tab: your picture, or a sign-in button.
@@ -202,11 +233,7 @@ class ProfileButton extends StatelessWidget {
       builder: (context, _) {
         final me = session.me;
         if (!session.signedIn) {
-          return IconButton(
-            tooltip: 'Sign in',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.push('/sign-in'),
-          );
+          return IconButton(tooltip: 'Sign in', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/sign-in'));
         }
         return IconButton(
           tooltip: 'Your profile',
@@ -238,3 +265,66 @@ class TmdbAttribution extends StatelessWidget {
 
 /// Infinite-scroll helper: calls [onEnd] when the list nears its end.
 bool nearEnd(ScrollNotification n) => n.metrics.pixels > n.metrics.maxScrollExtent - 600;
+
+/// A tab's big title under the top bar; once it scrolls away, the name appears in the bar instead.
+class LargeTitleBar extends StatelessWidget {
+  const LargeTitleBar({super.key, required this.title, this.actions = const []});
+  final String title;
+  final List<Widget> actions;
+
+  static const _bigHeight = 52.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final top = MediaQuery.paddingOf(context).top;
+    return SliverAppBar(
+      pinned: true,
+      expandedHeight: kToolbarHeight + _bigHeight,
+      backgroundColor: p.bg,
+      surfaceTintColor: Colors.transparent,
+      leading: const ProfileButton(),
+      actions: actions,
+      flexibleSpace: LayoutBuilder(
+        builder: (context, box) {
+          // 1 with the big title showing, 0 once it has scrolled under the bar.
+          final t = ((box.maxHeight - top - kToolbarHeight) / _bigHeight).clamp(0.0, 1.0);
+          return Stack(
+            children: [
+              Positioned(
+                left: 72,
+                right: 72,
+                top: top,
+                height: kToolbarHeight,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Opacity(
+                    opacity: (1 - t * 2).clamp(0.0, 1.0),
+                    child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 4,
+                child: Opacity(
+                  opacity: t,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -1),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../session.dart';
 import 'common.dart';
+import 'motion.dart';
 
 class PageResult<T> {
   const PageResult(this.items, this.totalPages, this.raw);
@@ -21,12 +22,16 @@ class PagedView<T> extends StatefulWidget {
     required this.itemsSliver,
     this.headerSlivers,
     this.empty,
+    this.skeleton,
   });
 
   final Future<PageResult<T>> Function(int page) fetch;
   final Widget Function(BuildContext context, List<T> items) itemsSliver;
   final List<Widget> Function(BuildContext context, Json? firstPage)? headerSlivers;
   final Widget? empty;
+
+  /// Placeholder sliver while the first page loads; a shimmering poster grid by default.
+  final Widget? skeleton;
 
   @override
   State<PagedView<T>> createState() => _PagedViewState<T>();
@@ -127,11 +132,14 @@ class _PagedViewState<T> extends State<PagedView<T>> {
               SliverToBoxAdapter(child: ErrorView(error: _error!, onRetry: _next))
             else if (_items.isEmpty && !_loading && _page > 0)
               SliverToBoxAdapter(child: widget.empty ?? const EmptyState(title: 'Nothing here yet'))
+            else if (_loading && _items.isEmpty)
+              widget.skeleton ?? const PosterGridSkeleton()
             else if (_loading)
               const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())))
             else if (_error != null)
               SliverToBoxAdapter(child: Center(child: TextButton(onPressed: _next, child: const Text("Couldn't load more. Try again")))),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            // Room for the see-through bottom bar.
+            SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
           ],
         ),
       ),
