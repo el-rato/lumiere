@@ -7,7 +7,10 @@ import { PendingNote } from "./pending-note";
 
 export const metadata = { title: "Sign in" };
 
-/** Discord sign-in is hidden until it's switched on in Supabase (Authentication > Sign In / Providers). */
+/**
+ * Discord sign-in is hidden until it's switched on in Supabase (Authentication > Sign In / Providers).
+ * The Android app has the same switch (`showDiscord` in mobile/lib/screens/sign_in.dart): flip both.
+ */
 const SHOW_DISCORD = false;
 
 const ERRORS: Record<string, string> = {
