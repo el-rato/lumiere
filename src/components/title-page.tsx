@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, ViewTransition, type ReactNode } from "react";
 import { getProfile } from "@/lib/auth";
 import { getEntry, getWatchlists } from "@/lib/list/queries";
 import { totalEpisodes } from "@/lib/list/progress";
@@ -12,7 +12,7 @@ import { watchLink } from "@/lib/watch-links";
 import { getGenreNames, getOrImportTitle, getSeasons, refreshIfStale } from "@/lib/titles/import";
 import { SeasonList } from "./list/season-list";
 import { TitleActions } from "./list/title-actions";
-import { PosterGrid, PosterGridSkeleton } from "./poster-card";
+import { PosterGrid, PosterGridSkeleton, posterTransitionName } from "./poster-card";
 import { Tabs, type Tab } from "./tabs";
 
 function formatRuntime(minutes: number | null) {
@@ -70,9 +70,33 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
           },
         ]
       : []),
-    { id: "watch", label: "Where to watch", content: <Panel><WatchPanel extras={extras} region={region} name={title.name} /></Panel> },
-    { id: "cast", label: "Cast", content: <Panel><CastPanel extras={extras} /></Panel> },
-    { id: "similar", label: "More like this", content: <Panel grid><SimilarPanel extras={extras} /></Panel> },
+    {
+      id: "watch",
+      label: "Where to watch",
+      content: (
+        <Panel>
+          <WatchPanel extras={extras} region={region} name={title.name} />
+        </Panel>
+      ),
+    },
+    {
+      id: "cast",
+      label: "Cast",
+      content: (
+        <Panel>
+          <CastPanel extras={extras} />
+        </Panel>
+      ),
+    },
+    {
+      id: "similar",
+      label: "More like this",
+      content: (
+        <Panel grid>
+          <SimilarPanel extras={extras} />
+        </Panel>
+      ),
+    },
   ];
 
   return (
@@ -88,13 +112,28 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
         </div>
 
         <div className="relative grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-5 pt-8 pb-8 sm:grid-cols-[11rem_1fr] sm:gap-x-8 sm:pt-14 lg:grid-cols-[14rem_1fr] lg:pt-20 lg:pb-10">
-          <div className="relative aspect-[2/3] self-start overflow-hidden rounded-xl bg-surface-2 shadow-2xl shadow-black/60 ring-1 ring-white/10 sm:row-span-2">
-            {poster && <Image src={poster} alt={`${title.name} poster`} fill priority sizes="(min-width: 1024px) 224px, (min-width: 640px) 176px, 104px" className="object-cover" />}
-          </div>
+          <ViewTransition name={posterTransitionName({ mediaType, tmdbId })} share="morph" default="none">
+            <div className="relative aspect-[2/3] self-start overflow-hidden rounded-xl bg-surface-2 shadow-2xl shadow-black/60 ring-1 ring-white/10 sm:row-span-2">
+              {poster && (
+                <Image
+                  src={poster}
+                  alt={`${title.name} poster`}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 224px, (min-width: 640px) 176px, 104px"
+                  className="object-cover"
+                />
+              )}
+            </div>
+          </ViewTransition>
 
           <div className="flex min-w-0 flex-col justify-end gap-2 sm:justify-start">
-            <p className="text-xs font-semibold tracking-wider text-muted uppercase">{mediaType === "movie" ? "Movie" : "TV series"}</p>
-            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl">{title.name}</h1>
+            <p className="text-xs font-semibold tracking-wider text-muted uppercase">
+              {mediaType === "movie" ? "Movie" : "TV series"}
+            </p>
+            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+              {title.name}
+            </h1>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted sm:text-base">
               <Suspense fallback={null}>
                 <Rating extras={extras} />
@@ -178,8 +217,13 @@ async function Rating({ extras }: { extras: Extras }) {
   const rating = (await extras)?.rating;
   if (!rating || rating.votes < 20) return null;
   return (
-    <span className="inline-flex items-center gap-1 font-semibold text-text" title={`TMDB average from ${rating.votes.toLocaleString("en-US")} votes`}>
-      <span className="text-accent" aria-hidden="true">★</span>
+    <span
+      className="inline-flex items-center gap-1 font-semibold text-text"
+      title={`TMDB average from ${rating.votes.toLocaleString("en-US")} votes`}
+    >
+      <span className="text-accent" aria-hidden="true">
+        ★
+      </span>
       {rating.average.toFixed(1)}
       <span className="sr-only"> out of 10 on TMDB</span>
     </span>
@@ -201,7 +245,9 @@ async function TrailerLink({ extras }: { extras: Extras }) {
       rel="noreferrer"
       className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-muted hover:text-text"
     >
-      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-surface-2 text-[10px]">▶</span>
+      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-surface-2 text-[10px]">
+        ▶
+      </span>
       Trailer
     </a>
   );
@@ -255,7 +301,9 @@ async function WatchPanel({ extras, region, name }: { extras: Extras; region: st
                         </span>
                       </a>
                     ) : (
-                      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface py-1.5 pr-4 pl-1.5">{inner}</div>
+                      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface py-1.5 pr-4 pl-1.5">
+                        {inner}
+                      </div>
                     )}
                   </li>
                 );
