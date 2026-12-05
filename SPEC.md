@@ -24,7 +24,7 @@ All choices below confirmed by the user.
 - **Media types:** movies and TV.
 - **TV granularity:** one list entry **per show** (not per season). Optional per-season scores.
 - **Scores:** 1–10 integer.
-- **Statuses:** Watching / Completed / On Hold / Dropped / Plan to Watch, plus a Rewatching flag. Movies hide Watching and On Hold.
+- **Statuses:** Watching / Completed / On Hold / Dropped / Plan to Watch, plus a Rewatching flag. Movies hide Watching and On Hold. Moving a show to Plan to Watch clears its watched episodes (the score stays); moving it to Completed marks every episode watched.
 - **Title identity:** `(media_type, tmdb_id)` — TMDB ids collide across movies and TV.
 - **Caching:** TMDB data is saved on first view and refreshed later; never fetched on every request.
 

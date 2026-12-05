@@ -99,6 +99,8 @@ async function applyStatus(userId: string, titleId: number, status: (typeof LIST
     values.finishedOn = existing?.finishedOn ?? today();
     if (title.mediaType === "tv") Object.assign(values, progressFields(title.seasons, totalEpisodes(title.seasons)));
   }
+  // Plan to Watch means not started: clear watched episodes (scores and dates stay).
+  if (status === "plan_to_watch" && title.mediaType === "tv") Object.assign(values, progressFields(title.seasons, 0));
   if (status === "watching" && !existing?.startedOn) values.startedOn = today();
   await saveEntry(userId, title.id, values);
   return ok();
