@@ -5,10 +5,15 @@ import { addEpisode, removeFromList, setScore, setStatus } from "@/app/actions/l
 import { statusesFor, statusLabel, type ListStatus } from "@/lib/list/labels";
 import { formatEpisode, positionOf, type SeasonCount } from "@/lib/list/progress";
 import { ScorePicker } from "./score-picker";
+import { StatusIcon, STATUS_TONE } from "./status";
 import { useListAction } from "./use-list-action";
 import { WatchlistPicker, type WatchlistOption } from "./watchlist-picker";
 
-type Entry = { status: ListStatus; score: number | null; episodesWatched: number } | null;
+type Entry = {
+  status: ListStatus;
+  score: number | null;
+  episodesWatched: number;
+} | null;
 
 /** The action bar on a title page: status, score, +1 episode, watchlists. Everything is one tap. */
 export function TitleActions({
@@ -61,11 +66,13 @@ export function TitleActions({
                   done: `Added ${name} as ${statusLabel(s, mediaType)}`,
                 })
               }
-              className={`min-h-10 rounded-xl px-2 text-sm sm:px-4 font-semibold transition-colors sm:text-base ${
-                active ? "bg-accent text-accent-ink" : "text-text/85 hover:bg-surface-2 hover:text-text"
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition sm:px-4 sm:text-base active:scale-95 ${
+                active ? `${STATUS_TONE[s].solid} animate-pop` : "text-text/85 hover:bg-surface-2 hover:text-text"
               }`}
             >
-              {active && <span aria-hidden="true">✓ </span>}
+              <span className={active ? "" : STATUS_TONE[s].text}>
+                <StatusIcon status={s} className="size-4" />
+              </span>
               {statusLabel(s, mediaType)}
             </button>
           );

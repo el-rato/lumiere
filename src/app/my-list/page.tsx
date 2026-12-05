@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ListRow } from "@/components/list/list-row";
+import { StatusIcon, STATUS_TONE } from "@/components/list/status";
 import { DeleteWatchlistButton, NewWatchlistForm, RemoveFromWatchlistButton } from "@/components/list/watchlist-controls";
 import { PosterCard } from "@/components/poster-card";
 import { ButtonLink, EmptyState, PageHeader, TabLinks, param } from "@/components/ui";
@@ -13,12 +14,12 @@ import { tmdbImage } from "@/lib/tmdb-image";
 export const metadata = { title: "My List" };
 
 type Tab = ListStatus | "watchlists";
-const TAB_LABEL = (t: Tab) => (t === "watchlists" ? "Watchlists" : t === "completed" ? "Completed / Watched" : statusLabel(t));
+const TAB_LABEL = (t: Tab) => (t === "watchlists" ? "Watchlists" : statusLabel(t));
 
 export default function MyListPage({ searchParams }: PageProps<"/my-list">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="My List" subtitle="Everything you're watching, finished, or saving for later." />
+      <PageHeader title="My List" />
       <Suspense fallback={<ListSkeleton />}>
         <MyListBody searchParams={searchParams} />
       </Suspense>
@@ -53,6 +54,12 @@ async function MyListBody({ searchParams }: Pick<PageProps<"/my-list">, "searchP
     label: TAB_LABEL(t),
     active: t === tab,
     count: t === "watchlists" ? undefined : counts[t],
+    icon:
+      t === "watchlists" ? undefined : (
+        <span className={STATUS_TONE[t].text}>
+          <StatusIcon status={t} className="size-4" />
+        </span>
+      ),
   }));
 
   return (

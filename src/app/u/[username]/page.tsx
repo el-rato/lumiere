@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PosterCard } from "@/components/poster-card";
 import { EmptyState } from "@/components/ui";
 import { getUser } from "@/lib/auth";
-import { statusLabel } from "@/lib/list/labels";
+import { StatusBadge } from "@/components/list/status";
 import { getProfileByUsername, getProfileStats, getRecentActivity } from "@/lib/list/queries";
 
 export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
@@ -55,7 +55,7 @@ async function Body({ params }: Pick<PageProps<"/u/[username]">, "params">) {
     );
   }
 
-  const [stats, recent] = await Promise.all([getProfileStats(profile.id), getRecentActivity(profile.id, 12)]);
+  const [stats, recent] = await Promise.all([getProfileStats(profile.id), getRecentActivity(profile.id, 10)]);
   const tiles = [
     { label: "Titles on list", value: stats.total },
     { label: "Completed", value: stats.completed },
@@ -83,15 +83,17 @@ async function Body({ params }: Pick<PageProps<"/u/[username]">, "params">) {
         {recent.length === 0 ? (
           <EmptyState title="Nothing on the list yet" />
         ) : (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 lg:grid-cols-5">
             {recent.map((r) => (
               <li key={`${r.mediaType}:${r.tmdbId}`}>
                 <PosterCard
                   title={r}
                   badge={
-                    <span className="absolute right-2 bottom-2 left-2 rounded-md bg-black/80 px-2 py-1 text-center text-xs font-bold text-white backdrop-blur">
-                      {statusLabel(r.status, r.mediaType)}
-                      {r.score ? ` · ★ ${r.score}` : ""}
+                    <span className="absolute bottom-2 left-2 flex items-center gap-1">
+                      <StatusBadge status={r.status} mediaType={r.mediaType} variant="solid" className="shadow-md" />
+                      {r.score ? (
+                        <span className="rounded-full bg-black/80 px-2 py-0.5 text-xs font-bold text-white">★ {r.score}</span>
+                      ) : null}
                     </span>
                   }
                 />
