@@ -35,7 +35,7 @@ function Banner({ profile, backdrop }: { profile: Profile; backdrop: string | nu
     <div
       className="relative h-40 overflow-hidden rounded-3xl border border-line sm:h-60"
       style={{
-        backgroundImage: `radial-gradient(circle at 20% 20%, hsl(${hue} 70% 45% / .55), transparent 55%), radial-gradient(circle at 85% 70%, hsl(${(hue + 60) % 360} 70% 40% / .5), transparent 50%)`,
+        backgroundImage: `radial-gradient(circle at 20% 20%, hsl(${hue} 15% 45% / .55), transparent 55%), radial-gradient(circle at 85% 70%, hsl(${(hue + 60) % 360} 12% 35% / .5), transparent 50%)`,
       }}
     >
       {src && (
@@ -45,7 +45,7 @@ function Banner({ profile, backdrop }: { profile: Profile; backdrop: string | nu
           fill
           priority
           sizes="(min-width: 1280px) 1240px, 100vw"
-          className={`object-cover ${profile.bannerUrl ? "" : "opacity-60"}`}
+          className={`object-cover ${profile.bannerUrl ? "" : "opacity-60 contrast-125 grayscale"}`}
           style={{ objectPosition: `50% ${profile.bannerUrl ? profile.bannerFocus : 30}%` }}
         />
       )}

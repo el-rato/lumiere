@@ -8,8 +8,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-lg font-extrabold">
-          <span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-accent text-sm text-accent-ink">
+        <Link href="/" className="flex items-center gap-2 font-display text-xl font-bold">
+          <span aria-hidden="true" className="grid size-7 place-items-center rounded-sm bg-accent text-base text-accent-ink">
             M
           </span>
           MyMovieList

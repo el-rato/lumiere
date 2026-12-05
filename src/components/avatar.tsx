@@ -26,7 +26,7 @@ export function Avatar({
       style={
         url
           ? undefined
-          : { backgroundImage: `linear-gradient(135deg, hsl(${hue} 75% 58%), hsl(${(hue + 50) % 360} 70% 42%))` }
+          : { backgroundImage: `linear-gradient(135deg, hsl(${hue} 22% 38%), hsl(${(hue + 50) % 360} 18% 20%))` }
       }
     >
       {url ? (

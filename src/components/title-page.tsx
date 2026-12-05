@@ -120,7 +120,7 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
         {/* Full-bleed backdrop. Only it is clipped, so menus in the action bar can hang below the header. */}
         <div className="absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden" aria-hidden="true">
           {backdrop && (
-            <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover object-[center_25%] opacity-60" />
+            <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover object-[center_25%] opacity-60 contrast-125 grayscale" />
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/80 to-bg/20" />
           <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-bg/60" />

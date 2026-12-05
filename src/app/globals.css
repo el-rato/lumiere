@@ -1,41 +1,45 @@
 @import "tailwindcss";
 
-/* Theme: friendly dark by default, light when the device prefers it. */
+/*
+ * Theme: noir. True black and warm silver-screen white, no colour accent;
+ * the posters bring the colour. Light mode is the same idea as ink on paper.
+ * All text pairs pass WCAG AA (most AAA).
+ */
 :root {
-  --bg: #0e1014;
-  --surface: #171a21;
-  --surface-2: #20242d;
-  --line: #2a2f3a;
-  --text: #f2f3f5;
-  --muted: #a3a9b6;
-  --accent: #ff8a4c;
-  --accent-ink: #1a0e06;
+  --bg: #0a0a0a;
+  --surface: #131313;
+  --surface-2: #1c1c1c;
+  --line: #2a2a2a;
+  --text: #ece7df;
+  --muted: #a19b92;
+  --accent: #ece7df;
+  --accent-ink: #0a0a0a;
 
-  /* List statuses: each has its own colour and icon everywhere it appears. */
-  --st-watching: #4ade80;
-  --st-completed: #60a5fa;
-  --st-on-hold: #facc15;
-  --st-dropped: #f87171;
-  --st-plan: #c4b5fd;
-  --st-ink: #0e1014;
+  /* List statuses: each has its own colour and icon everywhere it appears. Muted to sit in the noir palette. */
+  --st-watching: #7fcf96;
+  --st-completed: #8fb3e6;
+  --st-on-hold: #dcbc5c;
+  --st-dropped: #e88080;
+  --st-plan: #bcaee8;
+  --st-ink: #0a0a0a;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f7f7f8;
-    --surface: #ffffff;
-    --surface-2: #eef0f3;
-    --line: #d9dde3;
-    --text: #15171c;
-    --muted: #555c69;
-    --accent: #c2410c;
-    --accent-ink: #ffffff;
+    --bg: #efece6;
+    --surface: #f8f6f2;
+    --surface-2: #e4e0d8;
+    --line: #cfcac1;
+    --text: #111111;
+    --muted: #57524b;
+    --accent: #111111;
+    --accent-ink: #f8f6f2;
 
-    --st-watching: #15803d;
-    --st-completed: #1d4ed8;
-    --st-on-hold: #a16207;
-    --st-dropped: #b91c1c;
-    --st-plan: #6d28d9;
+    --st-watching: #1f6b3a;
+    --st-completed: #1f4f9a;
+    --st-on-hold: #7a5600;
+    --st-dropped: #a32020;
+    --st-plan: #5b3aa8;
     --st-ink: #ffffff;
   }
 }
@@ -56,6 +60,15 @@
   --color-st-plan: var(--st-plan);
   --color-st-ink: var(--st-ink);
   --font-sans: var(--font-jakarta);
+  --font-display: var(--font-playfair);
+}
+
+/* Headings in a high-contrast serif, like an old title card. In the base layer so utilities can still override. */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
 }
 
 html {
@@ -69,6 +82,17 @@ body {
   color: var(--text);
   /* Full-bleed backdrops use 100vw, which includes the scrollbar; clip (not hidden) keeps sticky headers working. */
   overflow-x: clip;
+}
+
+/* Fine film grain over everything; purely decorative and never in the way of clicks. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 :focus-visible {
