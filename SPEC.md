@@ -39,7 +39,7 @@ list_entries   user_id, title_id, status, score, progress_season, progress_episo
 season_scores  user_id, season_id, score
 reviews        id, user_id, title_id, body (≤500 chars), created_at, helpful_count
 title_stats    title_id, mean_score, weighted_score, members, rank, popularity_rank
-profiles       id (= auth.users.id, cascade delete), username, avatar, role, visibility, created_at
+profiles       id (= auth.users.id, cascade delete), username, avatar, banner (+ focus), bio, role, visibility, region, created_at
                (accounts, sessions and emails live in Supabase's own auth schema)
 watchlists     id, user_id, name, description, visibility ('private'|'unlisted'|'public'),
                cover_title_id, created_at, updated_at
@@ -108,7 +108,7 @@ Plan to Watch is the built-in watchlist: every title marked with that status. On
 ## Login and auth
 **Library:** Supabase Auth, used from Next.js through `@supabase/ssr` (session in cookies, read in server components, server actions and middleware). Free within Supabase's plan. Our own user data lives in `profiles`, keyed by the Supabase user id.
 
-**Decision:** no passwords. Sign-in is Google, Discord and email magic links only.
+**Decision:** sign-in is Google, Discord and email magic links. A password is optional: users can set one in Settings and then sign in with email + password. There is no password sign-up, and "forgot password" is an email link followed by setting a new one in Settings. (Changed in December 2026; originally no passwords.)
 
 **Ways to sign in**
 - Google and Discord (one tap).

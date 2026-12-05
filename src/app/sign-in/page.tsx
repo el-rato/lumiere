@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { safeNextPath } from "@/lib/auth";
 import { signInWithProvider } from "./actions";
-import { MagicLinkForm } from "./magic-link-form";
+import { EmailSignIn } from "./email-sign-in";
 import { PendingNote } from "./pending-note";
 
 export const metadata = { title: "Sign in" };
@@ -16,7 +16,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
     <div className="mx-auto flex max-w-sm flex-col gap-6 py-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-extrabold tracking-tight">Sign in</h1>
-        <p className="text-muted">Save your list, rate what you watch and get picks made for you. No password needed.</p>
+        <p className="text-muted">Save your list, rate what you watch and get picks made for you.</p>
       </div>
       <PendingNote />
       <Suspense fallback={<Forms next="/" />}>
@@ -55,7 +55,7 @@ function Forms({ next, error }: { next: string; error?: string }) {
         or
         <span className="h-px flex-1 bg-line" />
       </div>
-      <MagicLinkForm next={next} />
+      <EmailSignIn next={next} />
     </>
   );
 }
