@@ -1,10 +1,8 @@
-import { sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { signOut, signOutEverywhere } from "@/app/sign-in/actions";
 import { Tabs } from "@/components/tabs";
-import { db } from "@/db";
-import { getProfile, getUser } from "@/lib/auth";
+import { getProfile, getUser, hasPassword } from "@/lib/auth";
 import { REGION_OPTIONS } from "@/lib/regions";
 import { EmailForm, PasswordForm, PreferencesForm, ProfileForm } from "./forms";
 import { ProfileImages } from "./profile-images";
@@ -32,14 +30,6 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const PROVIDER_NAMES: Record<string, string> = { google: "Google", discord: "Discord", email: "Email" };
-
-/** Supabase doesn't say whether a password is set, so look at the auth row directly (server only). */
-async function hasPassword(userId: string) {
-  const rows = await db.execute<{ has: boolean }>(
-    sql`select coalesce(encrypted_password, '') <> '' as has from auth.users where id = ${userId}`,
-  );
-  return Boolean(rows[0]?.has);
-}
 
 async function Body({ searchParams }: Pick<PageProps<"/settings">, "searchParams">) {
   const [user, profile, params] = await Promise.all([getUser(), getProfile(), searchParams]);

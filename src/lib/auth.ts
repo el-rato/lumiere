@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema } from "@/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -41,4 +41,12 @@ export async function requireUser() {
 export function safeNextPath(next: string | null | undefined, fallback = "/") {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
+}
+
+/** Supabase doesn't say whether a password is set, so look at the auth row directly (server only). */
+export async function hasPassword(userId: string) {
+  const rows = await db.execute<{ has: boolean }>(
+    sql`select coalesce(encrypted_password, '') <> '' as has from auth.users where id = ${userId}`,
+  );
+  return Boolean(rows[0]?.has);
 }

@@ -1,4 +1,4 @@
-# One-time setup for the Android app's signing key (see android/README.md).
+# One-time setup for the Android app's signing key (see mobile/README.md).
 #   1. Creates the key in $HOME\lumiere-android\ (outside the repo). BACK THIS FOLDER UP: without it you can
 #      never ship an update that installs over the existing app; people would have to uninstall first.
 #   2. Saves it as the GitHub secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (via `gh`).

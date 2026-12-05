@@ -18,6 +18,7 @@ All choices below confirmed by the user.
 | Email | Resend, as Supabase Auth's custom SMTP (magic links in production) |
 | Rate limiting | Upstash Redis |
 | Images | Served directly from TMDB CDN (no Vercel image optimization) |
+| Android app | Flutter (native), talking to the website's JSON API |
 
 ## Core decisions
 - **Media types:** movies and TV.
@@ -201,11 +202,11 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 ## Installable app
 Downloaded from the website itself; no app store yet. `/app` ("Get the app", linked from the footer):
-- **Android: a real app**, `Lumiere.apk`. It's a Trusted Web Activity (`android/`, see `android/README.md`): the live site full screen in Chrome's engine, no browser bar once `public/.well-known/assetlinks.json` matches the signing key. GitHub Actions (`.github/workflows/android.yml`) builds and signs it when an `android-v<version>` tag is pushed and publishes it as a GitHub Release (the repo is public); the page's button always points at the latest release's `Lumiere.apk`. Sideloaded, so Android asks once to allow installs from the browser. Signing key lives outside the repo (`scripts/android-keystore.ps1`) and must be kept: updates need the same key.
+- **Android: a native Flutter app**, `Lumiere.apk` (`mobile/`, see `mobile/README.md`). Every screen of the website rebuilt natively (Material, bottom tab bar, the same noir theme and status colours), not the website in a browser frame. It reads and writes only through the website's **app API** (`src/app/api/v1`): JSON, the user's Supabase access token as `Authorization: Bearer`, verified with `auth.getUser` on every request, and the same server functions as the website's actions (`src/lib/list/mutations.ts`, `src/lib/settings/mutations.ts`), so permissions, validation and rate limits live in one place. Sign-in happens in the app with Supabase Auth (Google, Discord, email link, optional password); links return to `/auth/app`, which Android opens in the app (App Link verified by `public/.well-known/assetlinks.json`) or which forwards to `app.lumiere.android://login-callback`. Website links (`/movie/…`, `/tv/…`, `/u/…`) open the matching screen. Same app id (`app.lumiere.android`) and signing key as the earlier Trusted Web Activity, so it installs as an update. GitHub Actions (`.github/workflows/android.yml`) builds and signs it when an `android-v<version>` tag is pushed and publishes it as a GitHub Release (the repo is public); the page's button always points at the latest release's `Lumiere.apk`. Sideloaded, so Android asks once to allow installs from the browser. Signing key lives outside the repo (`scripts/android-keystore.ps1`) and must be kept: updates need the same key. Old API endpoints stay working for a while after a change, since people update the app later than the site.
 - **iPhone/iPad and computers: Progressive Web App.** Apple doesn't allow installing apps from a website. One **Install Lumiere** button where the browser offers it (Chrome, Edge), otherwise the steps for the visitor's device (iPhone/iPad Safari: Share → Add to Home Screen; Mac Safari: File → Add to Dock; Firefox desktop: use Chrome or Edge).
 - Manifest: `src/app/manifest.ts`, icons in `public/icons/` (rendered from `src/app/icon.svg`; maskable versions keep the logo in the 80% safe zone).
 - Service worker `public/sw.js` is minimal on purpose: it caches only `offline.html` and an icon, and shows that page when a page load fails offline. It never caches pages or user data. Registered in production only (`src/components/app-registration.tsx`).
-- Later, if wanted: Google Play (same Android project, `.aab`), desktop installers (Tauri was the preferred wrapper), App Store (needs an Apple developer account). When the domain changes, update `lumiere.host` in `android/gradle.properties` and ship a new APK.
+- Later, if wanted: Google Play (same Flutter project, `flutter build appbundle`), an iPhone build of the same Flutter app (needs an Apple developer account), desktop installers (Tauri was the preferred wrapper). When the domain changes, update `mobile/config/app.json` and `mobile/android/gradle.properties` and ship a new APK.
 
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.

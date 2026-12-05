@@ -24,7 +24,7 @@ const OTHER_DEVICES = [
   },
 ] as const;
 
-/** Download the Android app (an APK built from android/), or install the website on other devices. */
+/** Download the Android app (the Flutter app in mobile/), or install the website on other devices. */
 export default function GetTheAppPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-12 py-4">
@@ -49,7 +49,7 @@ export default function GetTheAppPage() {
                 Download for Android
               </a>
               <span className="text-sm text-muted">
-                Under 1 MB · Android 5 or newer ·{" "}
+                About 35 MB · Android 7 or newer ·{" "}
                 <a href={RELEASES_URL} className="underline hover:text-text" rel="noreferrer" target="_blank">
                   What&apos;s new
                 </a>
@@ -98,11 +98,17 @@ export default function GetTheAppPage() {
         <dl className="flex flex-col gap-3">
           <div>
             <dt className="font-semibold">Is it the same as the website?</dt>
-            <dd className="text-muted">Yes. Same account, same list, same features. Anything you change shows up everywhere.</dd>
+            <dd className="text-muted">
+              Same account, same list, same features. Anything you change shows up everywhere. On Android it&apos;s a real app
+              built for phones; on other devices it&apos;s the website in its own window.
+            </dd>
           </div>
           <div>
             <dt className="font-semibold">Do I need to update it?</dt>
-            <dd className="text-muted">Rarely. The app always shows the latest Lumiere, so new features arrive without a download.</dd>
+            <dd className="text-muted">
+              The Android app tells you when there&apos;s a new version: download it from this page and install it over the old
+              one; you stay signed in. On other devices it updates by itself.
+            </dd>
           </div>
           <div>
             <dt className="font-semibold">How do I remove it?</dt>

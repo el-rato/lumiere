@@ -1,0 +1,240 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api.dart';
+import '../session.dart';
+import '../theme.dart';
+
+/// Images load straight from TMDB's CDN (never through Vercel), like the website.
+String? tmdbImage(String? path, [String size = 'w342']) => path == null ? null : 'https://image.tmdb.org/t/p/$size$path';
+
+Future<void> openExternal(String url) async {
+  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+}
+
+/// Loads data, shows a spinner the first time, keeps the old data on screen while reloading,
+/// and reloads whenever one of [reloadOn] changes (e.g. the user's list).
+class Loader<T> extends StatefulWidget {
+  const Loader({super.key, required this.load, required this.builder, this.reloadOn = const [], this.fullPage = false});
+
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
+  final List<Listenable> reloadOn;
+
+  /// A whole pushed screen (title, profile, watchlist): while loading or after an error, show a
+  /// page with a back button instead of bare content.
+  final bool fullPage;
+
+  @override
+  State<Loader<T>> createState() => _LoaderState<T>();
+}
+
+class _LoaderState<T> extends State<Loader<T>> {
+  T? _data;
+  Object? _error;
+  bool _hasData = false;
+  int _generation = 0;
+  late final Listenable _merged = Listenable.merge(widget.reloadOn);
+
+  @override
+  void initState() {
+    super.initState();
+    _merged.addListener(_reload);
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(covariant Loader<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.key != widget.key) _reload();
+  }
+
+  @override
+  void dispose() {
+    _merged.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final gen = ++_generation;
+    try {
+      final data = await widget.load();
+      if (!mounted || gen != _generation) return;
+      setState(() {
+        _data = data;
+        _hasData = true;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted || gen != _generation) return;
+      setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasData) return widget.builder(context, _data as T, _reload);
+    final Widget body = _error != null
+        ? ErrorView(error: _error!, onRetry: () {
+            setState(() => _error = null);
+            _reload();
+          })
+        : const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
+    return widget.fullPage ? Scaffold(appBar: AppBar(), body: body) : body;
+  }
+}
+
+class ErrorView extends StatelessWidget {
+  const ErrorView({super.key, required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final needsSignIn = error is ApiException && (error as ApiException).needsSignIn;
+    return EmptyState(
+      title: needsSignIn ? 'Sign in to see this' : "Couldn't load this",
+      message: needsSignIn ? null : error is ApiException ? '$error' : 'Check your connection and try again.',
+      action: needsSignIn
+          ? FilledButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in'))
+          : OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.title, this.message, this.action, this.icon});
+  final String title;
+  final String? message;
+  final Widget? action;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Icon(icon, size: 40, color: p.muted)),
+            Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+            if (message != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(message!, textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
+              ),
+            if (action != null) Padding(padding: const EdgeInsets.only(top: 16), child: action!),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.title, this.onMore});
+  final String title;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          if (onMore != null)
+            TextButton(
+              onPressed: onMore,
+              style: TextButton.styleFrom(foregroundColor: p.muted, minimumSize: const Size(48, 40)),
+              child: const Text('More'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A round profile picture, or the first letter on a colour picked from the name.
+class Avatar extends StatelessWidget {
+  const Avatar({super.key, required this.url, required this.name, this.size = 36});
+  final String? url;
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final hue = name.codeUnits.fold<int>(0, (h, c) => (h * 31 + c) % 360).toDouble();
+    final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: size,
+        child: url != null
+            ? CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, errorWidget: (_, _, _) => _letter(hue, letter))
+            : _letter(hue, letter),
+      ),
+    );
+  }
+
+  Widget _letter(double hue, String letter) => ColoredBox(
+        color: HSLColor.fromAHSL(1, hue, 0.15, 0.32).toColor(),
+        child: Center(
+          child: Text(letter, style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w800, color: const Color(0xFFECE7DF))),
+        ),
+      );
+}
+
+/// The "Profile" spot at the top left of every tab: your picture, or a sign-in button.
+class ProfileButton extends StatelessWidget {
+  const ProfileButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final me = session.me;
+        if (!session.signedIn) {
+          return IconButton(
+            tooltip: 'Sign in',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/sign-in'),
+          );
+        }
+        return IconButton(
+          tooltip: 'Your profile',
+          onPressed: () => context.push('/me'),
+          icon: Avatar(url: me?.avatarUrl, name: me?.username ?? '', size: 30),
+        );
+      },
+    );
+  }
+}
+
+/// TMDB's attribution, required by its API terms. Where-to-watch also credits JustWatch where shown.
+class TmdbAttribution extends StatelessWidget {
+  const TmdbAttribution({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+      child: Text(
+        'Movie and TV data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. '
+        'IMDb, Rotten Tomatoes, Metacritic and Letterboxd scores via MDBList.',
+        style: TextStyle(color: p.muted, fontSize: 12),
+      ),
+    );
+  }
+}
+
+/// Infinite-scroll helper: calls [onEnd] when the list nears its end.
+bool nearEnd(ScrollNotification n) => n.metrics.pixels > n.metrics.maxScrollExtent - 600;
