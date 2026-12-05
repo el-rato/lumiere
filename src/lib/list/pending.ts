@@ -10,7 +10,9 @@ export type PendingIntent =
   | { kind: "setStatus"; titleId: number; status: string }
   | { kind: "setScore"; titleId: number; score: number | null }
   | { kind: "addEpisode"; titleId: number }
-  | { kind: "setEpisodesWatched"; titleId: number; watched: number };
+  | { kind: "setEpisodesWatched"; titleId: number; watched: number }
+  | { kind: "setEpisodeWatched"; titleId: number; season: number; episode: number; watched: boolean }
+  | { kind: "markSeasonWatched"; titleId: number; season: number };
 
 export type PendingAction = {
   intent: PendingIntent;

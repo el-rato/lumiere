@@ -31,3 +31,27 @@ export function episodesBefore(seasons: SeasonCount[], seasonNumber: number) {
 }
 
 export const formatEpisode = (p: { season: number; episode: number } | null) => (p ? `S${p.season} · E${p.episode}` : "Not started");
+
+type ProgressStatus = "watching" | "completed" | "on_hold" | "dropped" | "plan_to_watch";
+
+/**
+ * The new episode count and status after any progress change (+1, ticking an
+ * episode, marking a season). Rules:
+ * - Watching the last episode of an ended show marks it Completed.
+ * - Moving forward otherwise means you're watching (from Plan to Watch, On Hold,
+ *   Dropped, or not on your list yet); a Completed show that's still airing stays Completed when caught up.
+ * - Moving back takes a Completed show back to Watching; other statuses stay as they are.
+ */
+export function nextProgress(
+  existing: { status: ProgressStatus; episodesWatched: number } | null,
+  show: { total: number; ended: boolean },
+  watched: number,
+): { watched: number; status: ProgressStatus } {
+  const value = Math.max(0, show.total ? Math.min(watched, show.total) : watched);
+  const caughtUp = show.total > 0 && value >= show.total;
+  let status: ProgressStatus;
+  if ((caughtUp && show.ended) || (caughtUp && existing?.status === "completed")) status = "completed";
+  else if (!existing || value > existing.episodesWatched || existing.status === "completed") status = "watching";
+  else status = existing.status;
+  return { watched: value, status };
+}

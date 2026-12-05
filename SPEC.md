@@ -33,7 +33,7 @@ titles         id, media_type, tmdb_id, name, year, poster, backdrop, genres,
                runtime | episode_runtime, tv_status ('airing'|'ended'), cached_at
                UNIQUE (media_type, tmdb_id)
 seasons        id, title_id, season_number, episode_count, air_date
-episodes       id, season_id, episode_number, name, air_date, runtime   (lazy)
+episodes       id, season_id, episode_number, name, air_date, runtime   (lazy: saved the first time someone opens that season)
 list_entries   user_id, title_id, status, score, progress_season, progress_episode,
                episodes_watched, started_on, finished_on, rewatches, notes, favorite
 season_scores  user_id, season_id, score
@@ -174,6 +174,12 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 - One scrolling page, no separate sub-pages. A sticky section bar jumps to: Overview · Episodes (TV) · Cast · Where to watch · Reviews · Similar.
 - The action bar (status, score, progress/+1, add to watchlist) sits beside the poster and sticks to the top on scroll (to the bottom on mobile).
 - Key facts in one line: year · runtime/seasons · genres · site score · rank.
+- **Episode tracking (TV):** the Seasons tab lists every season with its progress. Opening a season shows its episodes, each with a watched checkbox, plus **Mark season watched**. Progress is stored as a position (one counter per show, no per-episode rows), so:
+  - Ticking an episode marks it and every episode before it as watched; unticking one moves progress back to the episode before it. The tab says this in plain words.
+  - Mark season watched goes up to the season's last aired episode and never moves progress back. Episodes that haven't aired can't be ticked.
+  - The same status rules apply to +1, the checkboxes and Mark season watched: not on your list yet (or Plan to Watch, On Hold, Dropped) and moving forward → Watching; the last episode of an ended show → Completed; a Completed show that's still airing stays Completed when caught up; moving back takes Completed to Watching.
+  - Signed out, ticking asks to sign in and the tick is finished after sign-in.
+  - Episode lists are fetched from TMDB only when someone opens a season whose episodes we haven't saved (or that has gained episodes since), rate limited per user or IP; never on page load.
 
 **My List**
 - One page with tabs: Watching · Completed · On Hold · Dropped · Plan to Watch · Watchlists.
@@ -195,7 +201,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
-- List management: add/update status, score, notes; TV **+1 episode** button and season/episode marker; mark a season watched.
+- List management: add/update status, score, notes; TV **+1 episode** button, per-episode watched checkboxes inside each season, and mark a season watched.
 - Rankings: Top Movies, Top TV, Most Popular, Airing This Season. Top lists use our own score, rebuilt nightly: audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd (weighted by votes), blended with our users' average, which counts as much as the outside score once a title has 100 ratings here. Ranked when out, with 25,000+ outside votes (movies) / 5,000+ (TV), or 25 ratings here. Most Popular and Airing This Season come from TMDB while the site is small.
 - Profiles: public list with filters/sorting, stats (counts, days watched, mean score, score spread, top genres), 5 favorites, recent activity.
 - Custom watchlists (see Watchlists above).

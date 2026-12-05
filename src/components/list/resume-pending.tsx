@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { addEpisode, quickStatus, setEpisodesWatched, setScore, setStatus, type ActionResult } from "@/app/actions/list";
+import {
+  addEpisode,
+  markSeasonWatched,
+  quickStatus,
+  setEpisodesWatched,
+  setEpisodeWatched,
+  setScore,
+  setStatus,
+  type ActionResult,
+} from "@/app/actions/list";
 import { takePending, type PendingIntent } from "@/lib/list/pending";
 
 function perform(i: PendingIntent): Promise<ActionResult> {
@@ -16,6 +25,10 @@ function perform(i: PendingIntent): Promise<ActionResult> {
       return addEpisode(i.titleId);
     case "setEpisodesWatched":
       return setEpisodesWatched(i.titleId, i.watched);
+    case "setEpisodeWatched":
+      return setEpisodeWatched(i.titleId, i.season, i.episode, i.watched);
+    case "markSeasonWatched":
+      return markSeasonWatched(i.titleId, i.season);
   }
 }
 

@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-o
 import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { TmdbError, tmdbFetch, type MediaType } from "@/lib/tmdb";
-import type { TmdbGenre, TmdbListItem, TmdbMovieDetails, TmdbPage, TmdbTvDetails } from "@/lib/tmdb-types";
+import type { TmdbGenre, TmdbListItem, TmdbMovieDetails, TmdbPage, TmdbTvDetails, TmdbTvSeasonDetails } from "@/lib/tmdb-types";
 
 /**
  * Copies titles from TMDB into our database. Pages read from the database;
@@ -263,6 +263,63 @@ export async function getSeasons(titleId: number) {
     .from(schema.seasons)
     .where(eq(schema.seasons.titleId, titleId))
     .orderBy(asc(schema.seasons.seasonNumber));
+}
+
+export type EpisodeRow = { episodeNumber: number; name: string | null; airDate: string | null; runtime: number | null };
+
+/**
+ * One season's episodes, for when someone opens a season. Saved the first time
+ * (TMDB is asked once per season) and fetched again only when the season has
+ * more episodes than we saved (an airing season, refreshed by the title jobs).
+ * `allowImport` is checked only when TMDB would be asked, so callers can rate limit just that.
+ */
+export async function getOrImportEpisodes(
+  titleId: number,
+  seasonNumber: number,
+  allowImport: () => Promise<boolean>,
+): Promise<EpisodeRow[] | null> {
+  const [season] = await db
+    .select({ id: schema.seasons.id, episodeCount: schema.seasons.episodeCount, tmdbId: schema.titles.tmdbId })
+    .from(schema.seasons)
+    .innerJoin(schema.titles, eq(schema.titles.id, schema.seasons.titleId))
+    .where(and(eq(schema.seasons.titleId, titleId), eq(schema.seasons.seasonNumber, seasonNumber), eq(schema.titles.mediaType, "tv")))
+    .limit(1);
+  if (!season) return null;
+
+  const read = () =>
+    db
+      .select({
+        episodeNumber: schema.episodes.episodeNumber,
+        name: schema.episodes.name,
+        airDate: schema.episodes.airDate,
+        runtime: schema.episodes.runtime,
+      })
+      .from(schema.episodes)
+      .where(eq(schema.episodes.seasonId, season.id))
+      .orderBy(asc(schema.episodes.episodeNumber));
+
+  const saved = await read();
+  if (saved.length >= season.episodeCount || !(await allowImport())) return saved;
+
+  const data = await tmdbFetch<TmdbTvSeasonDetails>(`/tv/${season.tmdbId}/season/${seasonNumber}`).catch(() => null);
+  const fetched = data?.episodes.filter((e) => e.episode_number > 0) ?? [];
+  if (fetched.length === 0) return saved;
+  await db
+    .insert(schema.episodes)
+    .values(
+      fetched.map((e) => ({
+        seasonId: season.id,
+        episodeNumber: e.episode_number,
+        name: e.name || null,
+        airDate: dateOrNull(e.air_date),
+        runtime: e.runtime ?? null,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [schema.episodes.seasonId, schema.episodes.episodeNumber],
+      set: { name: sql`excluded.name`, airDate: sql`excluded.air_date`, runtime: sql`excluded.runtime` },
+    });
+  return read();
 }
 
 export async function getGenreNames(ids: number[]) {
