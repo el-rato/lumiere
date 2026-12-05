@@ -49,7 +49,7 @@ export default function GetTheAppPage() {
                 Download for Android
               </a>
               <span className="text-sm text-muted">
-                About 1 MB · Android 5 or newer ·{" "}
+                Under 1 MB · Android 5 or newer ·{" "}
                 <a href={RELEASES_URL} className="underline hover:text-text" rel="noreferrer" target="_blank">
                   What&apos;s new
                 </a>
