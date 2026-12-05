@@ -39,6 +39,7 @@ export async function getListRows(userId: string, status: ListStatus) {
       name: schema.titles.name,
       year: schema.titles.year,
       posterPath: schema.titles.posterPath,
+      backdropPath: schema.titles.backdropPath, // The Android app's Continue watching cards.
       status: schema.listEntries.status,
       score: schema.listEntries.score,
       episodesWatched: schema.listEntries.episodesWatched,

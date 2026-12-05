@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -7,6 +8,8 @@ import '../config.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/actions.dart';
+import '../widgets/cinematic.dart';
+import '../widgets/motion.dart';
 import '../widgets/common.dart';
 import '../widgets/poster.dart';
 import '../widgets/score_chips.dart';
@@ -25,6 +28,7 @@ class TitleScreen extends StatelessWidget {
       load: () async => TitleDetail(await api.get('/titles/${mediaType.name}/$tmdbId')),
       reloadOn: [session.listChanges],
       fullPage: true,
+      placeholder: const TitleSkeleton(),
       builder: (context, detail, reload) => _TitleView(detail: detail, reload: reload),
     );
   }
@@ -46,7 +50,6 @@ class _TitleViewState extends State<_TitleView> {
   Widget build(BuildContext context) {
     final d = widget.detail;
     final p = context.palette;
-    final backdrop = tmdbImage(d.backdropPath, 'w1280');
     final tabs = [
       if (d.mediaType == MediaType.tv && d.seasons.isNotEmpty) const Option('seasons', 'Seasons'),
       const Option('watch', 'Where to watch'),
@@ -62,8 +65,11 @@ class _TitleViewState extends State<_TitleView> {
           slivers: [
             SliverAppBar(
               pinned: true,
-              expandedHeight: 220,
-              title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              stretch: true,
+              expandedHeight: 440,
+              backgroundColor: p.bg,
+              foregroundColor: Colors.white,
+              systemOverlayStyle: SystemUiOverlayStyle.light,
               actions: [
                 IconButton(
                   tooltip: 'Open on the website',
@@ -71,71 +77,94 @@ class _TitleViewState extends State<_TitleView> {
                   onPressed: () => openExternal('${Config.siteUrl}/${d.mediaType.name}/${d.tmdbId}'),
                 ),
               ],
-              flexibleSpace: FlexibleSpaceBar(
-                collapseMode: CollapseMode.parallax,
-                background: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (backdrop != null)
-                      ColorFiltered(
-                        // Grey, slightly faded backdrop like the website, so text stays readable.
-                        colorFilter: const ColorFilter.matrix([
-                          0.33, 0.33, 0.33, 0, 0, //
-                          0.33, 0.33, 0.33, 0, 0,
-                          0.33, 0.33, 0.33, 0, 0,
-                          0, 0, 0, 0.6, 0,
-                        ]),
-                        child: CachedNetworkImage(imageUrl: backdrop, fit: BoxFit.cover, alignment: const Alignment(0, -0.5)),
+              flexibleSpace: LayoutBuilder(
+                builder: (context, box) {
+                  final top = MediaQuery.paddingOf(context).top;
+                  final min = top + kToolbarHeight;
+                  // 1 when fully open, 0 once collapsed to a top bar.
+                  final open = ((box.maxHeight - min) / (440 - kToolbarHeight)).clamp(0.0, 1.0);
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FlexibleSpaceBar(
+                        collapseMode: CollapseMode.parallax,
+                        stretchModes: const [StretchMode.zoomBackground],
+                        background: Backdrop(path: d.backdropPath, fallbackPoster: d.posterPath, alignment: const Alignment(0, -0.5)),
                       ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [p.bg.withValues(alpha: 0.6), p.bg.withValues(alpha: 0.3), p.bg],
+                      // Collapsed: a solid bar with the name.
+                      IgnorePointer(
+                        child: Opacity(
+                          opacity: (1 - open * 3).clamp(0.0, 1.0),
+                          child: Container(
+                            color: p.bg,
+                            padding: EdgeInsets.fromLTRB(56, top, 56, 0),
+                            alignment: Alignment.centerLeft,
+                            child: Text(d.name,
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      // Open: poster and name sitting on the artwork.
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        child: Opacity(
+                          opacity: ((open - 0.35) / 0.65).clamp(0.0, 1.0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              SizedBox(width: 116, child: PosterImage(path: d.posterPath, size: 'w500', label: '${d.name} poster')),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(d.mediaType == MediaType.movie ? 'MOVIE' : 'TV SERIES',
+                                        style: TextStyle(
+                                            color: p.text.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      d.name,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.1,
+                                        shadows: const [Shadow(blurRadius: 12, color: Colors.black45)],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        SizedBox(width: 110, child: PosterImage(path: d.posterPath, size: 'w500', label: '${d.name} poster')),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(d.mediaType == MediaType.movie ? 'MOVIE' : 'TV SERIES',
-                                  style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                              const SizedBox(height: 4),
-                              Text(d.name, style: Theme.of(context).textTheme.headlineSmall),
-                              const SizedBox(height: 6),
-                              Text(d.facts, style: TextStyle(color: p.muted)),
-                              if (d.score != null || d.rank != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  [
-                                    if (d.score != null) 'Lumiere ${d.score!.toStringAsFixed(1)}',
-                                    if (d.rank != null) '#${d.rank} in Top ${d.mediaType == MediaType.movie ? 'Movies' : 'TV'}',
-                                  ].join(' · '),
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    Text(d.facts, style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                    if (d.score != null || d.rank != null) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (d.score != null) _Pill(icon: Icons.star_rounded, text: 'Lumiere ${d.score!.toStringAsFixed(1)}'),
+                          if (d.rank != null)
+                            _Pill(icon: Icons.emoji_events_outlined, text: '#${d.rank} in Top ${d.mediaType == MediaType.movie ? 'Movies' : 'TV'}'),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     ScoreChips(detail: d),
                     const SizedBox(height: 16),
@@ -198,6 +227,26 @@ class _TitleViewState extends State<_TitleView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(99)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: p.text),
+        const SizedBox(width: 4),
+        Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      ]),
     );
   }
 }

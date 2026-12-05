@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api.dart';
@@ -63,67 +64,83 @@ class ProfileScreen extends StatelessWidget {
       builder: (context, u, reload) {
         final banner = u.bannerUrl ?? tmdbImage(u.backdropPath, 'w1280');
         final stats = u.stats;
+        final joined = u.createdAt == null
+            ? null
+            : 'Joined ${_months[u.createdAt!.month - 1]} ${u.createdAt!.year}${u.visibility == 'private' ? ' · Private profile' : ''}';
         return Scaffold(
-          appBar: AppBar(
-            title: Text(u.username),
-            actions: [
-              if (u.isOwner)
-                IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
-            ],
-          ),
           body: RefreshIndicator(
             onRefresh: reload,
             child: CustomScrollView(
               slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  stretch: true,
+                  expandedHeight: 210,
+                  backgroundColor: p.bg,
+                  foregroundColor: Colors.white,
+                  systemOverlayStyle: SystemUiOverlayStyle.light,
+                  actions: [
+                    if (u.isOwner)
+                      IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    stretchModes: const [StretchMode.zoomBackground],
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(color: p.surface2),
+                        if (banner != null)
+                          CachedNetworkImage(
+                            imageUrl: banner,
+                            fit: BoxFit.cover,
+                            alignment: Alignment(0, (u.bannerUrl != null ? u.bannerFocus : 30) / 50 - 1),
+                          ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.black.withValues(alpha: 0.5), Colors.transparent, p.bg.withValues(alpha: 0.9)],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            height: 150,
-                            margin: const EdgeInsets.symmetric(horizontal: 16),
-                            clipBehavior: Clip.antiAlias,
-                            decoration: BoxDecoration(
-                              color: p.surface2,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: p.line),
-                            ),
-                            child: banner == null
-                                ? null
-                                : Opacity(
-                                    opacity: u.bannerUrl != null ? 1 : 0.6,
-                                    child: CachedNetworkImage(
-                                      imageUrl: banner,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      alignment: Alignment(0, (u.bannerUrl != null ? u.bannerFocus : 30) / 50 - 1),
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            left: 32,
-                            bottom: -44,
-                            child: Container(
-                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.bg, width: 4)),
-                              child: Avatar(url: u.avatarUrl, name: u.username, size: 92),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(136, 8, 16, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      // The picture overlaps the banner's lower edge.
+                      SizedBox(
+                        height: 64,
+                        child: Stack(
+                          clipBehavior: Clip.none,
                           children: [
-                            Text(u.username, style: Theme.of(context).textTheme.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            if (u.createdAt != null)
-                              Text(
-                                'Joined ${_months[u.createdAt!.month - 1]} ${u.createdAt!.year}${u.visibility == 'private' ? ' · Private profile' : ''}',
-                                style: TextStyle(color: p.muted, fontSize: 13),
+                            Positioned(
+                              left: 16,
+                              top: -44,
+                              child: Container(
+                                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.bg, width: 4)),
+                                child: Avatar(url: u.avatarUrl, name: u.username, size: 100),
                               ),
+                            ),
+                            Positioned(
+                              left: 132,
+                              right: 16,
+                              top: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(u.username,
+                                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                  if (joined != null) Text(joined, style: TextStyle(color: p.muted, fontSize: 13)),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),

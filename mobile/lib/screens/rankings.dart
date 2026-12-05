@@ -5,7 +5,10 @@ import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/actions.dart';
+import '../widgets/cinematic.dart';
 import '../widgets/common.dart';
+import '../widgets/filters.dart';
+import '../widgets/motion.dart';
 import '../widgets/paged.dart';
 import '../widgets/poster.dart';
 import '../widgets/status.dart';
@@ -49,29 +52,22 @@ class _RankingsScreenState extends State<RankingsScreen> {
   Widget build(BuildContext context) {
     _applyRoute();
     final p = context.palette;
-    return Scaffold(
-      appBar: AppBar(
-        leading: const ProfileButton(),
-        title: const Text('Rankings'),
-        actions: [
-          if (_ours)
-            IconButton(
-              tooltip: "How it's ranked",
-              icon: const Icon(Icons.info_outline),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text("How it's ranked"),
-                  content: const Text(
-                    'A blend of audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd. '
-                    'As people here rate a title, their scores count more and more.',
-                  ),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
-                ),
-              ),
-            ),
-        ],
+    final info = IconButton(
+      tooltip: "How it's ranked",
+      icon: const Icon(Icons.info_outline),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text("How it's ranked"),
+          content: const Text(
+            'A blend of audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd. '
+            'As people here rate a title, their scores count more and more.',
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
+        ),
       ),
+    );
+    return Scaffold(
       body: PagedView<RankedItem>(
         key: ValueKey('$_list|$_genre|$_decade'),
         fetch: (page) async {
@@ -84,46 +80,80 @@ class _RankingsScreenState extends State<RankingsScreen> {
           final items = (j['items'] as List? ?? []).whereType<Map>().map((m) => RankedItem(Json.from(m))).toList();
           return PageResult(items, (j['totalPages'] as num?)?.toInt() ?? 1, j);
         },
-        headerSlivers: (context, first) => [
-          SliverToBoxAdapter(
-            child: FilterChips(
-              options: _lists,
-              selected: _list,
-              onSelected: (v) => setState(() {
-                _list = v ?? 'top_movies';
-                _genre = null;
-                _decade = null;
-              }),
+        headerSlivers: (context, first) {
+          final groups = [
+            FilterGroup(
+              key: 'genre',
+              title: 'Genre',
+              options: genreOptions((first?['filters'] as Map?)?['genres']),
+              value: _genre,
+              anyLabel: 'All genres',
             ),
-          ),
-          if (_ours) ...[
+            FilterGroup(
+              key: 'decade',
+              title: 'Released',
+              options: [for (final d in _decades) Option('$d', '${d}s')],
+              value: _decade,
+              anyLabel: 'Any year',
+            ),
+          ];
+          return [
+            LargeTitleBar(title: 'Rankings', actions: [if (_ours) info]),
             SliverToBoxAdapter(
-              child: FilterChips(
-                options: genreOptions((first?['filters'] as Map?)?['genres']),
-                selected: _genre,
-                allLabel: 'All genres',
-                onSelected: (v) => setState(() => _genre = v),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: PickerButton(
+                          title: 'Ranking',
+                          options: _lists,
+                          selected: _list,
+                          big: true,
+                          onSelected: (v) => setState(() {
+                            _list = v;
+                            _genre = null;
+                            _decade = null;
+                          }),
+                        ),
+                      ),
+                    ),
+                    // Genre and decade only apply to our own Top Movies / Top TV.
+                    if (_ours)
+                      FiltersButton(
+                        groups: groups,
+                        onApply: (v) => setState(() {
+                          _genre = v['genre'];
+                          _decade = v['decade'];
+                        }),
+                      ),
+                  ],
+                ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: FilterChips(
-                options: [for (final d in _decades) Option('$d', '${d}s')],
-                selected: _decade,
-                allLabel: 'Any year',
-                onSelected: (v) => setState(() => _decade = v),
+            if (_ours)
+              SliverToBoxAdapter(
+                child: ActiveFilters(
+                  groups: groups,
+                  onClear: (k) => setState(() => k == 'genre' ? _genre = null : _decade = null),
+                ),
               ),
-            ),
-          ],
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
-        ],
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          ];
+        },
         itemsSliver: (context, items) => SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList.separated(
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) => _RankRow(item: items[i], palette: p),
+            itemBuilder: (context, i) => items[i].rank <= 3 && items[i].card.backdropPath != null
+                ? _TopRankCard(item: items[i])
+                : _RankRow(item: items[i], palette: p),
           ),
         ),
+        skeleton: const RowListSkeleton(),
         empty: const EmptyState(title: 'Nothing ranked here yet'),
       ),
     );
@@ -218,4 +248,77 @@ class _Tag extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
         child: Text(text, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w800)),
       );
+}
+
+/// The top three of a ranking: wide artwork cards with a big rank number.
+class _TopRankCard extends StatelessWidget {
+  const _TopRankCard({required this.item});
+  final RankedItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final card = item.card;
+    return Material(
+      color: p.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: Pressable(
+        radius: 18,
+        onTap: () => context.push(card.path),
+        onLongPress: () => quickStatusFromCard(context, card),
+        child: SizedBox(
+          height: 200,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Backdrop(path: card.backdropPath, size: 'w780'),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${item.rank}',
+                      style: const TextStyle(fontSize: 64, height: 0.9, fontWeight: FontWeight.w900, shadows: [Shadow(blurRadius: 12, color: Colors.black54)]),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(card.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, height: 1.15, shadows: [Shadow(blurRadius: 8, color: Colors.black54)])),
+                          const SizedBox(height: 2),
+                          Text([card.year?.toString() ?? 'TBA', ...item.genres.take(2)].join(' · '),
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text.withValues(alpha: 0.85), fontSize: 13)),
+                          if (card.entry != null) ...[
+                            const SizedBox(height: 6),
+                            StatusBadge(status: card.entry!.status, mediaType: card.mediaType, solid: true),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(item.score == null ? 'New' : item.score!.toStringAsFixed(1),
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                        Text(item.scoreNote, style: TextStyle(color: p.text.withValues(alpha: 0.8), fontSize: 11)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

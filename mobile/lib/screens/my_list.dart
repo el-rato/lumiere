@@ -126,7 +126,8 @@ class _StatusTab extends StatelessWidget {
                 ),
               ])
             : ListView.separated(
-                padding: const EdgeInsets.all(16),
+                // The bottom bar is see-through, so leave room to scroll past it.
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                 itemCount: rows.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) => ListRowTile(row: rows[i]),
@@ -172,7 +173,7 @@ class _WatchlistsTab extends StatelessWidget {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 220,

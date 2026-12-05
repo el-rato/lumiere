@@ -96,7 +96,7 @@ class WatchlistScreen extends StatelessWidget {
                         );
                       },
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
                   ],
                 ),
         ),

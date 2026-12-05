@@ -121,6 +121,7 @@ export type RankedTitle = {
   name: string;
   year: number | null;
   posterPath: string | null;
+  backdropPath: string | null;
   genreIds: number[];
   extRatings: ExtRating[] | null;
   imdbId: string | null;
@@ -155,6 +156,7 @@ export async function getRankedTitles(f: RankingFilters) {
         name: schema.titles.name,
         year: schema.titles.year,
         posterPath: schema.titles.posterPath,
+        backdropPath: schema.titles.backdropPath,
         genreIds: schema.titles.genreIds,
         extRatings: schema.titles.extRatings,
         imdbId: schema.titles.imdbId,

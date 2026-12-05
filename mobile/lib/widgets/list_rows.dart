@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api.dart';
@@ -80,6 +81,7 @@ class _PlusOneButtonState extends State<PlusOneButton> {
       onPressed: widget.disabled || _busy
           ? null
           : () async {
+              HapticFeedback.lightImpact();
               setState(() => _busy = true);
               await listAction(
                 todo: 'mark the next episode of ${widget.name} watched',

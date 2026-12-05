@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -13,6 +14,8 @@ import 'widgets/common.dart';
 const _latestRelease = 'https://api.github.com/repos/el-rato/lumiere/releases/latest';
 
 Future<void> checkForUpdate() async {
+  // Test builds (Lumiere Dev) always carry an old version number.
+  if (kDebugMode) return;
   try {
     final info = await PackageInfo.fromPlatform();
     final res = await http.get(Uri.parse(_latestRelease), headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 10));

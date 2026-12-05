@@ -6,10 +6,11 @@ import '../models.dart';
 import '../theme.dart';
 import 'actions.dart';
 import 'common.dart';
+import 'motion.dart';
 import 'status.dart';
 
 class PosterImage extends StatelessWidget {
-  const PosterImage({super.key, required this.path, this.size = 'w342', this.radius = 10, this.label});
+  const PosterImage({super.key, required this.path, this.size = 'w342', this.radius = 12, this.label});
   final String? path;
   final String size;
   final double radius;
@@ -22,20 +23,26 @@ class PosterImage extends StatelessWidget {
     return Semantics(
       label: label,
       image: label != null,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: AspectRatio(
-          aspectRatio: 2 / 3,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: p.surface2),
-            child: url == null
-                ? Center(child: Icon(Icons.movie_outlined, color: p.muted))
-                : CachedNetworkImage(
-                    imageUrl: url,
-                    fit: BoxFit.cover,
-                    fadeInDuration: const Duration(milliseconds: 150),
-                    errorWidget: (_, _, _) => Center(child: Icon(Icons.movie_outlined, color: p.muted)),
-                  ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: radius >= 10 ? const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 6))] : null,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: AspectRatio(
+            aspectRatio: 2 / 3,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: p.surface2),
+              child: url == null
+                  ? Center(child: Icon(Icons.movie_outlined, color: p.muted))
+                  : CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      fadeInDuration: const Duration(milliseconds: 150),
+                      errorWidget: (_, _, _) => Center(child: Icon(Icons.movie_outlined, color: p.muted)),
+                    ),
+            ),
           ),
         ),
       ),
@@ -54,8 +61,7 @@ class PosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final entry = card.entry;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return Pressable(
       onTap: () => context.push(card.path),
       onLongPress: () => quickStatusFromCard(context, card),
       child: Column(
@@ -76,8 +82,10 @@ class PosterCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(999)),
-                          child: Text('★ ${entry.score}',
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text(
+                            '★ ${entry.score}',
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ],
                     ],
@@ -85,13 +93,15 @@ class PosterCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(card.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.2)),
-          const SizedBox(height: 2),
+          const SizedBox(height: 8),
           Text(
-            [card.year?.toString() ?? 'TBA', card.mediaType.label].join(' · '),
-            style: TextStyle(color: p.muted, fontSize: 13),
+            card.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, height: 1.2),
           ),
+          const SizedBox(height: 2),
+          Text([card.year?.toString() ?? 'TBA', card.mediaType.label].join(' · '), style: TextStyle(color: p.muted, fontSize: 13)),
           ?footer,
         ],
       ),
@@ -189,13 +199,21 @@ class RankedLine extends StatelessWidget {
           children: [
             RankNumber(rank: rank),
             const SizedBox(width: 8),
-            SizedBox(width: 40, child: PosterImage(path: card.posterPath, size: 'w185', radius: 6)),
+            SizedBox(
+              width: 40,
+              child: PosterImage(path: card.posterPath, size: 'w185', radius: 6),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(card.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(
+                    card.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   Text('${card.year ?? 'TBA'} · ${card.mediaType.label}', style: TextStyle(color: p.muted, fontSize: 13)),
                 ],
               ),
@@ -205,7 +223,10 @@ class RankedLine extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             if (vote != null && vote > 0)
-              Text('★ ${vote.toStringAsFixed(1)}', style: TextStyle(color: p.muted, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(
+                '★ ${vote.toStringAsFixed(1)}',
+                style: TextStyle(color: p.muted, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
           ],
         ),
       ),
