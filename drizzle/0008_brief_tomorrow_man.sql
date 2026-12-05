@@ -1,0 +1,1 @@
+ALTER TABLE "titles" ADD COLUMN "ext_ratings_wanted_at" timestamp with time zone;

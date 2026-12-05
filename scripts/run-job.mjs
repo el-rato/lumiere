@@ -7,7 +7,7 @@ config({ path: ".env.local", quiet: true });
 
 const [job, base = "http://localhost:3000"] = process.argv.slice(2);
 if (!job) {
-  console.log("Usage: npm run job -- <import-lists|refresh-airing|refresh-stale> [base-url]");
+  console.log("Usage: npm run job -- <import-lists|refresh-airing|refresh-stale|refresh-ratings|seed-rankings|rebuild-rankings> [base-url]");
   process.exit(1);
 }
 

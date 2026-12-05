@@ -7,6 +7,7 @@ type CrewMember = { id: number; job: string };
 
 export type TmdbMovieDetails = {
   id: number;
+  imdb_id?: string | null;
   title: string;
   original_title: string;
   original_language: string;
@@ -17,6 +18,8 @@ export type TmdbMovieDetails = {
   genres: TmdbGenre[];
   runtime: number | null;
   popularity: number;
+  vote_average?: number;
+  vote_count?: number;
   adult: boolean;
   keywords?: { keywords: { id: number }[] };
   credits?: { cast: CastMember[]; crew: CrewMember[] };
@@ -31,6 +34,7 @@ export type TmdbTvSeasonSummary = {
 
 export type TmdbTvDetails = {
   id: number;
+  external_ids?: { imdb_id?: string | null };
   name: string;
   original_name: string;
   original_language: string;
@@ -46,6 +50,8 @@ export type TmdbTvDetails = {
   number_of_seasons: number;
   number_of_episodes: number;
   popularity: number;
+  vote_average?: number;
+  vote_count?: number;
   adult: boolean;
   seasons: TmdbTvSeasonSummary[];
   created_by: { id: number }[];

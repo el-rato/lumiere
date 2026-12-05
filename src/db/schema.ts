@@ -27,6 +27,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
+import type { ExtRating } from "@/lib/titles/ext-rating";
 
 /** Dimensions of the free in-house feature vectors. */
 export const FEATURE_DIMS = 512;
@@ -123,6 +124,16 @@ export const titles = pgTable(
     numberOfEpisodes: integer("number_of_episodes"),
     tmdbPopularity: real("tmdb_popularity"),
     adult: boolean("adult").notNull().default(false),
+    /** TMDB's own average (0–10) and vote count, for rankings. */
+    tmdbVoteAverage: real("tmdb_vote_average"),
+    tmdbVoteCount: integer("tmdb_vote_count"),
+    imdbId: varchar("imdb_id", { length: 16 }),
+    /** Scores from other sites (IMDb, Rotten Tomatoes, Metacritic, Letterboxd…) via MDBList. See src/lib/titles/ratings.ts. */
+    extRatings: jsonb("ext_ratings").$type<ExtRating[]>(),
+    /** When extRatings was last asked for (also set when MDBList had nothing, so we don't ask again right away). */
+    extRatingsAt: timestamp("ext_ratings_at", { withTimezone: true }),
+    /** Someone opened the title while today's page-view budget was used up: the next batch job looks it up first. */
+    extRatingsWantedAt: timestamp("ext_ratings_wanted_at", { withTimezone: true }),
     /** When this row was last refreshed from TMDB. */
     cachedAt: timestamp("cached_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -280,12 +291,20 @@ export const titleStats = pgTable(
     titleId: integer("title_id")
       .primaryKey()
       .references(() => titles.id, { onDelete: "cascade" }),
+    /** Our users' average score (1–10). */
     meanScore: real("mean_score"),
-    /** Bayesian weighted score used for rankings. */
+    /** Outside audience score, 0–100: IMDb, TMDB, RT audience, Letterboxd, Trakt, weighted by votes. */
+    worldScore: real("world_score"),
+    /** Most votes any outside source has (IMDb or TMDB); decides who is ranked. */
+    worldVotes: integer("world_votes").notNull().default(0),
+    /** Critics, 0–100: average of the Rotten Tomatoes Tomatometer and Metascore. */
+    criticScore: real("critic_score"),
+    /** The ranking score, 0–100: the world score, pulled toward our users' average as they rate. See drizzle/0010. */
     weightedScore: real("weighted_score"),
     scoredCount: integer("scored_count").notNull().default(0),
     /** Users with the title on their list, any status. */
     members: integer("members").notNull().default(0),
+    /** Place in Top Movies or Top TV (within its media type); null when not ranked. */
     rank: integer("rank"),
     popularityRank: integer("popularity_rank"),
     updatedAt: updatedAt(),

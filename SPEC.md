@@ -196,7 +196,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
 - List management: add/update status, score, notes; TV **+1 episode** button and season/episode marker; mark a season watched.
-- Rankings: Top Movies, Top TV, Most Popular, Airing This Season (weighted/Bayesian score, rebuilt nightly).
+- Rankings: Top Movies, Top TV, Most Popular, Airing This Season. Top lists use our own score, rebuilt nightly: audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd (weighted by votes), blended with our users' average, which counts as much as the outside score once a title has 100 ratings here. Ranked when out, with 25,000+ outside votes (movies) / 5,000+ (TV), or 25 ratings here. Most Popular and Airing This Season come from TMDB while the site is small.
 - Profiles: public list with filters/sorting, stats (counts, days watched, mean score, score spread, top genres), 5 favorites, recent activity.
 - Custom watchlists (see Watchlists above).
 - Recommendations: content match + TMDB recommendations, feedback buttons, reasons, "my streaming services" setting.

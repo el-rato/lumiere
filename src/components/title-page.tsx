@@ -9,10 +9,14 @@ import { getTitleExtras, type TitleExtras } from "@/lib/tmdb-browse";
 import { tmdbImage } from "@/lib/tmdb-image";
 import { fallbackDescription, languageName } from "@/lib/titles/describe";
 import { watchLink } from "@/lib/watch-links";
+import type { ExtRating } from "@/lib/titles/ext-rating";
 import { getGenreNames, getOrImportTitle, getSeasons, refreshIfStale } from "@/lib/titles/import";
+import { ratingsLookupStarts, refreshRatingsIfStale } from "@/lib/titles/ratings";
 import { SeasonList } from "./list/season-list";
 import { TitleActions } from "./list/title-actions";
 import { PosterGrid, PosterGridSkeleton, posterTransitionName } from "./poster-card";
+import { RefreshOnce } from "./refresh-once";
+import { ScoreChips } from "./score-chips";
 import { Tabs, type Tab } from "./tabs";
 
 function formatRuntime(minutes: number | null) {
@@ -35,6 +39,7 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
 
   // Keep the page fast: refresh old data from TMDB after the response is sent.
   after(() => refreshIfStale(title));
+  after(() => refreshRatingsIfStale(title));
 
   const profile = await getProfile();
   const [genres, seasons, entry, watchlists] = await Promise.all([
@@ -59,6 +64,15 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
   const poster = tmdbImage(title.posterPath, "w500");
   const backdrop = tmdbImage(title.backdropPath, "w1280");
   const extras = getTitleExtras(mediaType, tmdbId, region).catch(() => null);
+  const scoreTitle = { mediaType, tmdbId, name: title.name, imdbId: title.imdbId, extRatings: title.extRatings };
+  // Outside scores are already saved on the title; TMDB's own arrives with the extras.
+  // No scores yet: the lookup runs after this response, so ask for the page again once it's had time.
+  const refreshForScores = !title.extRatings?.length && ratingsLookupStarts(title);
+  const scores = (
+    <Suspense fallback={<ScoreChips title={scoreTitle} ratings={title.extRatings} />}>
+      <Scores extras={extras} title={scoreTitle} />
+    </Suspense>
+  );
 
   const tabs: Tab[] = [
     ...(mediaType === "tv" && seasons.length
@@ -101,6 +115,7 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
 
   return (
     <article className="flex flex-col gap-8">
+      {refreshForScores && <RefreshOnce />}
       <header className="relative z-30 -mt-6">
         {/* Full-bleed backdrop. Only it is clipped, so menus in the action bar can hang below the header. */}
         <div className="absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden" aria-hidden="true">
@@ -134,15 +149,12 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
             <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl">
               {title.name}
             </h1>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted sm:text-base">
-              <Suspense fallback={null}>
-                <Rating extras={extras} />
-              </Suspense>
-              <span>{[...facts, ...genres.slice(0, 3)].join(" · ")}</span>
-            </p>
+            <p className="text-sm text-muted sm:text-base">{[...facts, ...genres.slice(0, 3)].join(" · ")}</p>
+            <div className="mt-1 max-sm:hidden">{scores}</div>
           </div>
 
           <div className="col-span-2 flex max-w-3xl flex-col gap-5 sm:col-span-1 sm:col-start-2">
+            <div className="sm:hidden">{scores}</div>
             <div className="flex flex-col gap-2">
               <Suspense fallback={null}>
                 <Tagline extras={extras} />
@@ -213,21 +225,9 @@ function PanelSkeleton() {
 
 const unavailable = <p className="text-muted">Couldn&apos;t load this right now. Try again in a moment.</p>;
 
-async function Rating({ extras }: { extras: Extras }) {
+async function Scores({ extras, title }: { extras: Extras; title: Parameters<typeof ScoreChips>[0]["title"] & { extRatings: ExtRating[] | null } }) {
   const rating = (await extras)?.rating;
-  if (!rating || rating.votes < 20) return null;
-  return (
-    <span
-      className="inline-flex items-center gap-1 font-semibold text-text"
-      title={`TMDB average from ${rating.votes.toLocaleString("en-US")} votes`}
-    >
-      <span className="text-accent" aria-hidden="true">
-        ★
-      </span>
-      {rating.average.toFixed(1)}
-      <span className="sr-only"> out of 10 on TMDB</span>
-    </span>
-  );
+  return <ScoreChips title={title} ratings={title.extRatings} tmdb={rating} />;
 }
 
 async function Tagline({ extras }: { extras: Extras }) {

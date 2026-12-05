@@ -8,7 +8,12 @@ export function SiteFooter() {
           <a href="https://www.themoviedb.org/" className="underline hover:text-text" rel="noreferrer" target="_blank">
             TMDB
           </a>
-          . This product uses the TMDB API but is not endorsed or certified by TMDB.
+          . This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb, Rotten Tomatoes, Metacritic and
+          Letterboxd scores via{" "}
+          <a href="https://mdblist.com/" className="underline hover:text-text" rel="noreferrer" target="_blank">
+            MDBList
+          </a>
+          .
         </p>
       </div>
     </footer>

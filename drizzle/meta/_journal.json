@@ -50,6 +50,34 @@
       "when": 1796434584534,
       "tag": "0006_profile_images_bucket",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796435341499,
+      "tag": "0007_daffy_black_cat",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796435951367,
+      "tag": "0008_brief_tomorrow_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796440050169,
+      "tag": "0009_cheerful_tigra",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796440077314,
+      "tag": "0010_rebuild_title_stats",
+      "breakpoints": true
     }
   ]
 }

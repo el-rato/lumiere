@@ -86,6 +86,9 @@ async function importMovie(tmdbId: number) {
     numberOfSeasons: null,
     numberOfEpisodes: null,
     tmdbPopularity: m.popularity,
+    imdbId: m.imdb_id || null,
+    tmdbVoteAverage: m.vote_average ?? null,
+    tmdbVoteCount: m.vote_count ?? null,
     adult: m.adult,
     cachedAt: new Date(),
   };
@@ -106,7 +109,7 @@ async function importMovie(tmdbId: number) {
 }
 
 async function importTv(tmdbId: number) {
-  const t = await tmdbFetch<TmdbTvDetails>(`/tv/${tmdbId}`, { append_to_response: "keywords,credits" });
+  const t = await tmdbFetch<TmdbTvDetails>(`/tv/${tmdbId}`, { append_to_response: "keywords,credits,external_ids" });
   const year = yearOf(t.first_air_date);
   const airing = t.in_production || ["Returning Series", "In Production", "Planned", "Pilot"].includes(t.status);
   const values = {
@@ -127,6 +130,9 @@ async function importTv(tmdbId: number) {
     numberOfSeasons: t.number_of_seasons,
     numberOfEpisodes: t.number_of_episodes,
     tmdbPopularity: t.popularity,
+    imdbId: t.external_ids?.imdb_id || null,
+    tmdbVoteAverage: t.vote_average ?? null,
+    tmdbVoteCount: t.vote_count ?? null,
     adult: t.adult,
     cachedAt: new Date(),
   };
@@ -240,6 +246,8 @@ export async function getOrImportTitle(mediaType: MediaType, tmdbId: number): Pr
     .from(schema.titles)
     .where(and(eq(schema.titles.mediaType, mediaType), eq(schema.titles.tmdbId, tmdbId)))
     .limit(1);
+  // Ranking candidates are saved with only list data (cachedAt = 0): fill in the details on first view.
+  if (existing && existing.cachedAt.getTime() === 0) return (await importTitle(mediaType, tmdbId).catch(() => null)) ?? existing;
   if (existing) return existing;
   return importTitle(mediaType, tmdbId);
 }
