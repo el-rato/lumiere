@@ -39,11 +39,15 @@
 
 html {
   color-scheme: dark light;
+  /* Non-visible here so body's own overflow (below) applies to body instead of the viewport. */
+  overflow-x: clip;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
+  /* Full-bleed backdrops use 100vw, which includes the scrollbar; clip (not hidden) keeps sticky headers working. */
+  overflow-x: clip;
 }
 
 :focus-visible {
