@@ -3,6 +3,8 @@
 export type DiscoverState = {
   type: "movie" | "tv";
   genre?: number;
+  /** Subgenre slug from src/lib/subgenres.ts; only kept together with its parent genre. */
+  sub?: string;
   decade?: number;
   sort: "popular" | "top" | "new";
 };
@@ -18,6 +20,7 @@ export function discoverHref(state: DiscoverState, page = 1) {
   const qs = new URLSearchParams();
   if (state.type === "tv") qs.set("type", "tv");
   if (state.genre) qs.set("genre", String(state.genre));
+  if (state.genre && state.sub) qs.set("sub", state.sub);
   if (state.decade) qs.set("decade", String(state.decade));
   if (state.sort !== "popular") qs.set("sort", state.sort);
   if (page > 1) qs.set("page", String(page));

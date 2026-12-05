@@ -186,6 +186,9 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 **Discover**
 - Browse by genre, mood/keyword, decade, language, streaming service; movies and TV together or apart.
+- **Subgenres** (e.g. Thriller → Spy thriller, Psychological, Crime; Comedy → Rom-com, Dark comedy, Parody): in the Genre filter, pointing at a genre (or arrowing to it) shows its subgenres in a second column beside it; click a genre for all of it, or a subgenre for just that. On phones and touch screens, tapping a genre opens its subgenres in place, with "All <genre>" first and a Back row. Kept in the URL as `?genre=<id>&sub=<slug>`; a removable chip shows the pick.
+- Decided by the user: this one filter flyout is allowed even though it is a two-level dropdown. It is a filter picker, not navigation, so the "no mega-menus" rule still holds for navigation and other menus.
+- TMDB has no subgenres: each one is a TMDB Discover query (parent genre + extra genres and/or keyword ids), mapped separately for movies and TV in `src/lib/subgenres.ts`. TV has no Thriller, Horror or Romance genre, so those subgenres sit under the closest TV genre (e.g. Spy thriller under Action & Adventure, Psychological thriller under Mystery, Zombie under Sci-Fi & Fantasy); a few are movie-only or TV-only where TMDB has too few matches.
 
 **Rankings**
 - Tabs: Top Movies · Top TV · Most Popular · Airing This Season, with genre and year filters.

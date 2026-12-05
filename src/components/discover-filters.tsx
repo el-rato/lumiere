@@ -5,17 +5,20 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { DECADES, SORTS, discoverHref, type DiscoverState } from "@/lib/discover";
 import { Dropdown } from "./dropdown";
+import { GenreMenu, type GenreChoice } from "./genre-menu";
 
-/** One compact toolbar: Movies/TV switch plus three dropdowns. Everything is kept in the URL. */
-export function DiscoverFilters({ state, genres }: { state: DiscoverState; genres: { id: number; name: string }[] }) {
+/** One compact toolbar: Movies/TV switch, genre (with subgenres), decade and sort. Everything is kept in the URL. */
+export function DiscoverFilters({ state, genres }: { state: DiscoverState; genres: GenreChoice[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const go = (change: Partial<DiscoverState>) =>
     startTransition(() => router.push(discoverHref({ ...state, ...change }), { scroll: false }));
 
-  const genreName = genres.find((g) => g.id === state.genre)?.name;
+  const genre = genres.find((g) => g.id === state.genre);
+  const subLabel = genre?.subs.find((s) => s.slug === state.sub)?.label;
   const active = [
-    genreName && { label: genreName, clear: { genre: undefined } },
+    genre && { label: genre.name, clear: { genre: undefined, sub: undefined } },
+    subLabel && { label: subLabel, clear: { sub: undefined } },
     state.decade && { label: `${state.decade}s`, clear: { decade: undefined } },
   ].filter(Boolean) as { label: string; clear: Partial<DiscoverState> }[];
 
@@ -26,7 +29,7 @@ export function DiscoverFilters({ state, genres }: { state: DiscoverState; genre
           {(["movie", "tv"] as const).map((t) => (
             <Link
               key={t}
-              href={discoverHref({ ...state, type: t, genre: undefined })}
+              href={discoverHref({ ...state, type: t, genre: undefined, sub: undefined })}
               aria-current={state.type === t ? "page" : undefined}
               scroll={false}
               className={`flex min-h-9 items-center rounded-lg px-4 text-sm font-bold transition-colors ${
@@ -38,14 +41,7 @@ export function DiscoverFilters({ state, genres }: { state: DiscoverState; genre
           ))}
         </div>
 
-        <Dropdown
-          label="Genre"
-          value={state.genre ?? 0}
-          columns={3}
-          highlight={Boolean(state.genre)}
-          onChange={(v) => go({ genre: v || undefined })}
-          options={[{ value: 0, label: "All genres" }, ...genres.map((g) => ({ value: g.id, label: g.name }))]}
-        />
+        <GenreMenu genres={genres} genre={state.genre} sub={state.sub} onChange={(genre, sub) => go({ genre, sub })} />
         <Dropdown
           label="Decade"
           value={state.decade ?? 0}
