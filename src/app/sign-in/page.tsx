@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { safeNextPath } from "@/lib/auth";
 import { signInWithProvider } from "./actions";
 import { MagicLinkForm } from "./magic-link-form";
+import { PendingNote } from "./pending-note";
 
 export const metadata = { title: "Sign in" };
 
@@ -17,6 +18,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
         <h1 className="text-3xl font-extrabold tracking-tight">Sign in</h1>
         <p className="text-muted">Save your list, rate what you watch and get picks made for you. No password needed.</p>
       </div>
+      <PendingNote />
       <Suspense fallback={<Forms next="/" />}>
         <FormsFromParams searchParams={searchParams} />
       </Suspense>
