@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // Posters and backdrops load straight from TMDB's CDN; no Vercel image optimization (see SPEC.md).
   images: { unoptimized: true },
   partialPrefetching: true,
+  async redirects() {
+    // A short, easy-to-say address for the "Get the app" page.
+    return [{ source: "/download", destination: "/app", permanent: false }];
+  },
   async headers() {
     return [
       {
