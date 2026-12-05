@@ -8,15 +8,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // The Android app, built by .github/workflows/android.yml (see android/README.md).
-        source: "/downloads/lumiere.apk",
-        headers: [
-          { key: "Content-Type", value: "application/vnd.android.package-archive" },
-          { key: "Content-Disposition", value: 'attachment; filename="Lumiere.apk"' },
-          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-        ],
-      },
-      {
         // The service worker must never be cached, so app users get updates on their next visit.
         source: "/sw.js",
         headers: [

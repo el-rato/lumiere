@@ -4,7 +4,7 @@ A small Android app (a **Trusted Web Activity**) that opens the live site full s
 
 - Site it opens: `lumiere.host` in [gradle.properties](gradle.properties).
 - App id: `app.lumiere.android`. Permanent; changing it makes a different app.
-- Built and signed in the cloud by [.github/workflows/android.yml](../.github/workflows/android.yml), which commits the result to `public/downloads/lumiere.apk` and `public/downloads/android.json`. The `/app` page reads that JSON and shows the **Download for Android** button once `available` is true.
+- Built and signed in the cloud by [.github/workflows/android.yml](../.github/workflows/android.yml) and published as a GitHub Release with the file `Lumiere.apk`. The **Download for Android** button on `/app` links to `releases/latest/download/Lumiere.apk`, so a new release reaches everyone at once.
 
 ## One-time setup
 
@@ -16,11 +16,18 @@ A small Android app (a **Trusted Web Activity**) that opens the live site full s
 
    It writes the key to `$HOME\lumiere-android\`. **Back that folder up.** Updates must be signed with the same key, or people have to uninstall the app before they can install the new one.
 2. Commit `public/.well-known/assetlinks.json` (the script filled in the key's fingerprint) and deploy. This proves to Android that the site owns the app, which hides the browser bar. Check it at `https://<host>/.well-known/assetlinks.json`.
-3. Push the workflow to `main`, then in GitHub: **Actions → Android app → Run workflow**. A few minutes later it commits the APK and Vercel deploys it.
+3. Release (below).
 
-## New builds
+## Releasing
 
-The workflow runs by itself whenever something in `android/` changes, or by hand from the Actions tab. Each run bumps the version (`1.0.<run number>`).
+Push a version tag; the workflow builds, signs and publishes the release in a few minutes:
+
+```powershell
+git tag android-v1.0.1
+git push origin android-v1.0.1
+```
+
+Or, once the workflow is on `main`: **Actions → Android app → Run workflow** and type the version. Use a higher version each time.
 
 ## Moving to a new domain
 

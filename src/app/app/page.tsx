@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-// Written by .github/workflows/android.yml each time it builds the app (see android/README.md).
-import android from "../../../public/downloads/android.json";
 import { InstallButton } from "./install-button";
 
 export const metadata: Metadata = {
@@ -8,7 +6,9 @@ export const metadata: Metadata = {
   description: "Download the Lumiere app for Android, or add Lumiere to your iPhone, iPad or computer.",
 };
 
-const APK_URL = "/downloads/lumiere.apk";
+// Always the newest build: .github/workflows/android.yml publishes each release with this file name.
+const RELEASES_URL = "https://github.com/el-rato/lumiere/releases";
+const APK_URL = `${RELEASES_URL}/latest/download/Lumiere.apk`;
 
 const OTHER_DEVICES = [
   {
@@ -26,7 +26,6 @@ const OTHER_DEVICES = [
 
 /** Download the Android app (an APK built from android/), or install the website on other devices. */
 export default function GetTheAppPage() {
-  const sizeMb = android.bytes ? (android.bytes / 1_000_000).toFixed(1) : null;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-12 py-4">
       <section className="flex flex-col gap-5">
@@ -41,35 +40,30 @@ export default function GetTheAppPage() {
 
         <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-xl font-bold">Android</h2>
-          {android.available ? (
-            <>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <a
-                  href={APK_URL}
-                  download="Lumiere.apk"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 text-lg font-bold text-accent-ink transition-opacity hover:opacity-90"
-                >
-                  <DownloadIcon />
-                  Download for Android
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a
+                href={APK_URL}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 text-lg font-bold text-accent-ink transition-opacity hover:opacity-90"
+              >
+                <DownloadIcon />
+                Download for Android
+              </a>
+              <span className="text-sm text-muted">
+                About 1 MB · Android 5 or newer ·{" "}
+                <a href={RELEASES_URL} className="underline hover:text-text" rel="noreferrer" target="_blank">
+                  What&apos;s new
                 </a>
-                <span className="text-sm text-muted">
-                  Version {android.version}
-                  {sizeMb && ` · ${sizeMb} MB`} · Android 5 or newer
-                </span>
-              </div>
-              <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted">
-                <li>Tap the button above on your Android phone or tablet.</li>
-                <li>Open the downloaded file, Lumiere.apk.</li>
-                <li>
-                  If your phone asks, allow your browser to “install unknown apps”. Lumiere isn&apos;t in the Play Store
-                  yet, so Android checks first.
-                </li>
-                <li>Tap Install, then Open.</li>
-              </ol>
-            </>
-          ) : (
-            <p className="text-muted">The Android app is on its way. Check back soon.</p>
-          )}
+              </span>
+            </div>
+            <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted">
+              <li>Tap the button above on your Android phone or tablet.</li>
+              <li>Open the downloaded file, Lumiere.apk.</li>
+              <li>
+                If your phone asks, allow your browser to “install unknown apps”. Lumiere isn&apos;t in the Play Store
+                yet, so Android checks first.
+              </li>
+              <li>Tap Install, then Open.</li>
+            </ol>
         </div>
       </section>
 

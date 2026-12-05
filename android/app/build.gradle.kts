@@ -19,7 +19,7 @@ android {
         minSdk = 21
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.$buildNumber"
 
         manifestPlaceholders["hostName"] = host
         manifestPlaceholders["launchUrl"] = "https://$host/?source=android"

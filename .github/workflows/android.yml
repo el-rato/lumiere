@@ -1,27 +1,42 @@
-# Builds the Android app (android/), signs it, and commits it to public/downloads/ so the website
-# serves it at /downloads/lumiere.apk (offered on /app). Runs when android/ changes or by hand
-# (Actions → Android app → Run workflow). Needs the secrets set by scripts/android-keystore.ps1.
+# Builds and signs the Android app (android/) and publishes it as a GitHub Release with the file
+# Lumiere.apk. The /app page links to the latest release's Lumiere.apk, so a new release is live
+# for everyone as soon as this finishes. Release by pushing a tag:
+#   git tag android-v1.0.1; git push origin android-v1.0.1
+# Needs the secrets set by scripts/android-keystore.ps1 (see android/README.md).
 name: Android app
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - "android/**"
-      - ".github/workflows/android.yml"
+    tags: ["android-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 1.0.1"
+        required: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-release
+  cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Work out version
+        id: v
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT" ]; then v="$INPUT"; else v="${GITHUB_REF_NAME#android-v}"; fi
+          if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must look like 1.0.1 (got '$v')"; exit 1
+          fi
+          echo "name=$v" >> "$GITHUB_OUTPUT"
 
       - name: Check signing secrets
         env:
@@ -47,34 +62,24 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ steps.v.outputs.name }}
         run: |
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
           echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           gradle -p android assembleRelease --no-daemon
           rm -f "$ANDROID_KEYSTORE_PATH"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Lumiere.apk"
 
-      - name: Copy APK into the website
+      - name: Publish release
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.name }}
         run: |
-          apk=android/app/build/outputs/apk/release/app-release.apk
-          cp "$apk" public/downloads/lumiere.apk
-          cat > public/downloads/android.json <<JSON
-          {
-            "available": true,
-            "version": "1.0.${VERSION_CODE}",
-            "bytes": $(stat -c %s "$apk"),
-            "sha256": "$(sha256sum "$apk" | cut -d' ' -f1)",
-            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          }
-          JSON
+          sum=$(sha256sum "$RUNNER_TEMP/Lumiere.apk" | cut -d' ' -f1)
+          gh release create "android-v$VERSION" "$RUNNER_TEMP/Lumiere.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Lumiere for Android $VERSION" \
+            --latest \
+            --notes "Download **Lumiere.apk** below and open it on your Android phone, or get it from the site's /app page.
 
-      # Committed as the person who ran the workflow, so Vercel deploys it like any of their commits.
-      - name: Commit
-        run: |
-          git config user.name "${{ github.actor }}"
-          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
-          git add public/downloads/lumiere.apk public/downloads/android.json
-          git commit -m "Android app 1.0.${{ github.run_number }}"
-          git pull --rebase
-          git push
+          SHA-256: \`$sum\`"
