@@ -2,17 +2,17 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Poster, titleHref } from "@/components/poster-card";
-import { EmptyState, PageHeader, Pagination, TabLinks, pageParam, param } from "@/components/ui";
+import { EmptyState, PageHeader, Pagination, RankNumber, TabLinks, pageParam, param } from "@/components/ui";
 import { getRanking, type RankingList } from "@/lib/tmdb-browse";
 import { fallbackDescription } from "@/lib/titles/describe";
 
 export const metadata = { title: "Rankings" };
 
-const LISTS: { value: RankingList; label: string; blurb: string }[] = [
-  { value: "top_movies", label: "Top Movies", blurb: "The highest-rated movies of all time." },
-  { value: "top_tv", label: "Top TV", blurb: "The highest-rated shows of all time." },
-  { value: "popular", label: "Most Popular", blurb: "What everyone is watching this week." },
-  { value: "airing", label: "Airing Now", blurb: "Shows with new episodes this week." },
+const LISTS: { value: RankingList; label: string }[] = [
+  { value: "top_movies", label: "Top Movies" },
+  { value: "top_tv", label: "Top TV" },
+  { value: "popular", label: "Most Popular" },
+  { value: "airing", label: "Airing Now" },
 ];
 const PER_PAGE = 20;
 
@@ -25,7 +25,7 @@ async function getToday() {
 export default function RankingsPage({ searchParams }: PageProps<"/rankings">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Rankings" subtitle="Ratings from TMDB for now; our own community scores will take over as people rate." />
+      <PageHeader title="Rankings" />
       <Suspense fallback={<RankSkeleton />}>
         <RankingBody searchParams={searchParams} />
       </Suspense>
@@ -47,7 +47,6 @@ async function RankingBody({ searchParams }: Pick<PageProps<"/rankings">, "searc
         label="Ranking lists"
         tabs={LISTS.map((l) => ({ href: href(l.value), label: l.label, active: l.value === current.value }))}
       />
-      <p className="-mt-2 text-muted">{current.blurb}</p>
       {!res ? (
         <EmptyState title="Couldn't load this ranking">Please try again in a minute.</EmptyState>
       ) : (
@@ -61,11 +60,7 @@ async function RankingBody({ searchParams }: Pick<PageProps<"/rankings">, "searc
                     href={titleHref(t)}
                     className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-accent"
                   >
-                    <span
-                      className={`w-10 shrink-0 text-center text-2xl font-extrabold tabular-nums ${rank <= 3 ? "text-accent" : "text-muted"}`}
-                    >
-                      {rank}
-                    </span>
+                    <RankNumber rank={rank} size="lg" />
                     <Poster path={t.posterPath} name={t.name} sizes="64px" className="w-14 shrink-0 sm:w-16" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="truncate text-lg font-bold group-hover:underline">{t.name}</span>

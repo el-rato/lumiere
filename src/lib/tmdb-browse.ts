@@ -203,7 +203,7 @@ export async function getTitleExtras(mediaType: MediaType, tmdbId: number, regio
   return {
     cast,
     providers,
-    similar: items(res.recommendations?.results ?? [], mediaType).slice(0, 12),
+    similar: items(res.recommendations?.results ?? [], mediaType).slice(0, 20),
     trailerKey: trailer?.key ?? null,
     tagline: res.tagline?.trim() || null,
     rating: res.vote_count && res.vote_average ? { average: res.vote_average, votes: res.vote_count } : null,

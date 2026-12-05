@@ -10,7 +10,7 @@ export const metadata = { title: "Discover" };
 export default function DiscoverPage({ searchParams }: PageProps<"/discover">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Discover" subtitle="Pick a genre, an era, or just see what's popular." />
+      <PageHeader title="Discover" />
       <Suspense fallback={<PosterGridSkeleton count={18} />}>
         <DiscoverBody searchParams={searchParams} />
       </Suspense>

@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import Link from "next/link";
+import { RankNumber } from "@/components/ui";
 import { Suspense, type ReactNode } from "react";
 import { ContinueCard } from "@/components/list/continue-card";
 import { Poster, PosterRow, PosterRowSkeleton, titleHref, type PosterCardTitle } from "@/components/poster-card";
@@ -90,7 +91,7 @@ function RankedList({ titles }: { titles: PosterCardTitle[] }) {
       {titles.map((t, i) => (
         <li key={`${t.mediaType}:${t.tmdbId}`}>
           <Link href={titleHref(t)} className="group flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-surface">
-            <span className="w-6 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
+            <RankNumber rank={i + 1} />
             <Poster path={t.posterPath} name="" sizes="40px" className="w-9 shrink-0 rounded-md" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold group-hover:underline">{t.name}</span>

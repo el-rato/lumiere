@@ -15,7 +15,13 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export type TabLink = { href: string; label: string; active: boolean; count?: number };
+export type TabLink = {
+  href: string;
+  label: string;
+  active: boolean;
+  count?: number;
+  icon?: ReactNode;
+};
 
 /** A row of tabs that scrolls sideways on phones instead of wrapping or hiding behind a menu. */
 export function TabLinks({ tabs, label }: { tabs: TabLink[]; label: string }) {
@@ -32,6 +38,7 @@ export function TabLinks({ tabs, label }: { tabs: TabLink[]; label: string }) {
                 t.active ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
               }`}
             >
+              {t.icon}
               {t.label}
               {t.count !== undefined && (
                 <span
@@ -83,12 +90,22 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function ButtonLink({ href, children, variant = "primary" }: { href: string; children: ReactNode; variant?: "primary" | "secondary" }) {
+export function ButtonLink({
+  href,
+  children,
+  variant = "primary",
+}: {
+  href: string;
+  children: ReactNode;
+  variant?: "primary" | "secondary";
+}) {
   return (
     <Link
       href={href}
       className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 font-bold transition-colors ${
-        variant === "primary" ? "bg-accent text-accent-ink hover:brightness-110" : "border border-line bg-surface hover:border-muted"
+        variant === "primary"
+          ? "bg-accent text-accent-ink hover:brightness-110"
+          : "border border-line bg-surface hover:border-muted"
       }`}
     >
       {children}
@@ -104,4 +121,18 @@ export function param(v: string | string[] | undefined) {
 export function pageParam(v: string | string[] | undefined, max = 500) {
   const n = Number(param(v));
   return Number.isInteger(n) && n >= 1 ? Math.min(n, max) : 1;
+}
+
+/** Big outlined numerals; the top three are filled in. */
+export function RankNumber({ rank, size = "md" }: { rank: number; size?: "md" | "lg" }) {
+  const top = rank <= 3;
+  return (
+    <span
+      className={`shrink-0 text-center leading-none font-black tracking-tighter tabular-nums ${
+        size === "lg" ? "w-12 text-4xl" : "w-8 text-[28px]"
+      } ${top ? "text-accent" : "text-transparent [-webkit-text-stroke:1.25px_var(--muted)]"}`}
+    >
+      {rank}
+    </span>
+  );
 }
