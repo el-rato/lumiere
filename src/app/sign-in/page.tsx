@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { safeNextPath } from "@/lib/auth";
 import { signInWithProvider } from "./actions";
@@ -56,6 +57,17 @@ function Forms({ next, error }: { next: string; error?: string }) {
         <span className="h-px flex-1 bg-line" />
       </div>
       <EmailSignIn next={next} />
+      <p className="text-sm text-muted">
+        By continuing you agree to our{" "}
+        <Link href="/terms" className="underline hover:text-text">
+          terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline hover:text-text">
+          privacy policy
+        </Link>
+        .
+      </p>
     </>
   );
 }

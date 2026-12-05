@@ -7,7 +7,7 @@ A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers ra
 @AGENTS.md
 
 ## Status
-Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages. Not built yet: recommendations, reviews, data export and account deletion. Setup steps for the external services are in [README.md](README.md).
+Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes). Not built yet: recommendations, reviews, data export and account deletion. Setup steps for the external services are in [README.md](README.md).
 
 ## Next.js 16 specifics (this repo)
 - `src/proxy.ts` replaces `middleware.ts` (renamed in Next 16). It only refreshes the Supabase session and redirects signed-out users from private pages.
