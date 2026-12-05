@@ -1,0 +1,80 @@
+# Builds the Android app (android/), signs it, and commits it to public/downloads/ so the website
+# serves it at /downloads/lumiere.apk (offered on /app). Runs when android/ changes or by hand
+# (Actions → Android app → Run workflow). Needs the secrets set by scripts/android-keystore.ps1.
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Missing ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD. Run scripts/android-keystore.ps1 once (see android/README.md)."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build signed APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          gradle -p android assembleRelease --no-daemon
+          rm -f "$ANDROID_KEYSTORE_PATH"
+
+      - name: Copy APK into the website
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          cp "$apk" public/downloads/lumiere.apk
+          cat > public/downloads/android.json <<JSON
+          {
+            "available": true,
+            "version": "1.0.${VERSION_CODE}",
+            "bytes": $(stat -c %s "$apk"),
+            "sha256": "$(sha256sum "$apk" | cut -d' ' -f1)",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          JSON
+
+      # Committed as the person who ran the workflow, so Vercel deploys it like any of their commits.
+      - name: Commit
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git add public/downloads/lumiere.apk public/downloads/android.json
+          git commit -m "Android app 1.0.${{ github.run_number }}"
+          git pull --rebase
+          git push

@@ -199,6 +199,14 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 **Accessibility**
 - Readable text sizes, full keyboard navigation, visible focus, alt text on posters, WCAG AA contrast, light and dark themes.
 
+## Installable app
+Downloaded from the website itself; no app store yet. `/app` ("Get the app", linked from the footer):
+- **Android: a real app**, `Lumiere.apk`. It's a Trusted Web Activity (`android/`, see `android/README.md`): the live site full screen in Chrome's engine, no browser bar once `public/.well-known/assetlinks.json` matches the signing key. GitHub Actions (`.github/workflows/android.yml`) builds and signs it and commits it to `public/downloads/`, which Vercel serves; the page shows the download button once `public/downloads/android.json` says `available`. Sideloaded, so Android asks once to allow installs from the browser. Signing key lives outside the repo (`scripts/android-keystore.ps1`) and must be kept: updates need the same key.
+- **iPhone/iPad and computers: Progressive Web App.** Apple doesn't allow installing apps from a website. One **Install Lumiere** button where the browser offers it (Chrome, Edge), otherwise the steps for the visitor's device (iPhone/iPad Safari: Share → Add to Home Screen; Mac Safari: File → Add to Dock; Firefox desktop: use Chrome or Edge).
+- Manifest: `src/app/manifest.ts`, icons in `public/icons/` (rendered from `src/app/icon.svg`; maskable versions keep the logo in the 80% safe zone).
+- Service worker `public/sw.js` is minimal on purpose: it caches only `offline.html` and an icon, and shows that page when a page load fails offline. It never caches pages or user data. Registered in production only (`src/components/app-registration.tsx`).
+- Later, if wanted: Google Play (same Android project, `.aab`), desktop installers (Tauri was the preferred wrapper), App Store (needs an Apple developer account). When the domain changes, update `lumiere.host` in `android/gradle.properties` and ship a new APK.
+
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
 - List management: add/update status, score, notes; TV **+1 episode** button, per-episode watched checkboxes inside each season, and mark a season watched.
