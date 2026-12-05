@@ -161,7 +161,7 @@ function OurRow({ title: t, rank, genres }: { title: RankedTitle; rank: number; 
           )}
         </span>
       </div>
-      <div className="flex shrink-0 flex-col items-end" title="MyMovieList score, out of 10">
+      <div className="flex shrink-0 flex-col items-end" title="Lumiere score, out of 10">
         <span className="text-2xl font-extrabold tabular-nums">{(t.score / 10).toFixed(1)}</span>
         <span className="text-xs text-muted">
           {t.scoredCount > 0 ? `${compact.format(t.scoredCount)} rated here` : t.members > 0 ? `${compact.format(t.members)} on lists` : "out of 10"}

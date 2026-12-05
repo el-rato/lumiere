@@ -1,4 +1,4 @@
-# MyMovieList
+# Lumiere
 
 A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers rather than film buffs (the opposite of Letterboxd's tone). Deployed on **Vercel**.
 
@@ -70,7 +70,7 @@ Only record a tech choice here as decided after the user has confirmed it.
 Development is on Windows; give shell commands in PowerShell.
 
 ## Open items
-- Project name and domain.
+- Domain. (The name is **Lumiere**, chosen by the user; the repo folder and npm package keep `mymovielist`.)
 - Monetization plan. Before any ads or payments: TMDB commercial license and Vercel Pro are needed.
 
 ## Commands

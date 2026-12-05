@@ -16,7 +16,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: { default: "MyMovieList", template: "%s · MyMovieList" },
+  title: { default: "Lumiere", template: "%s · Lumiere" },
   description: "Track the movies and shows you watch, rate them, and find what to watch next.",
 };
 

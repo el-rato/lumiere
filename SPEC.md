@@ -1,4 +1,4 @@
-# MyMovieList — Spec
+# Lumiere — Spec
 
 A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers rather than film buffs. Deployed on Vercel.
 
@@ -213,5 +213,5 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 Follows and friends feed, shared/collaborative watchlists, liking or copying other people's watchlists, "friends who liked this" in recommendations, comments and forums.
 
 ## Open items
-- Project name and domain.
+- Domain. (Name decided: Lumiere.)
 - Monetization plan (affects TMDB license and Vercel plan).

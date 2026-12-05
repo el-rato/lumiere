@@ -1,4 +1,4 @@
-# MyMovieList
+# Lumiere
 
 Track the movies and shows you watch, rate them, and find what to watch next. Built with Next.js, Supabase, Drizzle and Tailwind, deployed on Vercel. See [SPEC.md](SPEC.md) for the plan.
 
