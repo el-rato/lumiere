@@ -9,6 +9,11 @@ import '../widgets/common.dart';
 
 /// Google, Discord or an email link; a password only for accounts that set one in Settings.
 /// There's no password sign-up, same as the website.
+///
+/// Discord is hidden until it's switched on in Supabase (Authentication > Sign In / Providers),
+/// like the website's SHOW_DISCORD in src/app/sign-in/page.tsx. Flip both together.
+const showDiscord = false;
+
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, this.reason});
 
@@ -135,12 +140,14 @@ class _SignInScreenState extends State<SignInScreen> {
               icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               label: const Text('Continue with Google'),
             ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _provider(OAuthProvider.discord),
-              icon: const Icon(Icons.forum_outlined),
-              label: const Text('Continue with Discord'),
-            ),
+            if (showDiscord) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _provider(OAuthProvider.discord),
+                icon: const Icon(Icons.forum_outlined),
+                label: const Text('Continue with Discord'),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(children: [
               const Expanded(child: Divider()),
