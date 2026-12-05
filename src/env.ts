@@ -16,6 +16,8 @@ const publicSchema = z.object({
 const serverSchema = z.object({
   DATABASE_URL: z.string().min(1),
   TMDB_READ_ACCESS_TOKEN: z.string().min(1),
+  /** Optional: without it, outside scores (IMDb, Rotten Tomatoes…) just don't show. */
+  MDBLIST_API_KEY: z.string().optional(),
   CRON_SECRET: z.string().min(16),
   UPSTASH_REDIS_REST_URL: z.url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),

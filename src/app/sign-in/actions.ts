@@ -1,23 +1,13 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { publicEnv } from "@/env";
 import { safeNextPath } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-/** The site's own origin, so preview deployments send users back to themselves. */
-async function siteOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : publicEnv().NEXT_PUBLIC_SITE_URL;
-}
-
-function callbackUrl(origin: string, next: string) {
-  return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
-}
+import { callbackUrl, siteOrigin } from "@/lib/site-origin";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { enforceRateLimit, RateLimitError } from "@/lib/ratelimit";
 
 const providerSchema = z.enum(["google", "discord"]);
 
@@ -57,6 +47,41 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
     };
   }
   return { status: "sent", message: `Check ${email.data} for your sign-in link.` };
+}
+
+export type PasswordSignInState = { error?: string; email?: string };
+
+/** For accounts that set a password in Settings. Everyone else uses a provider or an email link. */
+export async function signInWithPassword(_prev: PasswordSignInState, formData: FormData): Promise<PasswordSignInState> {
+  const email = emailSchema.safeParse(formData.get("email")?.toString().trim().toLowerCase());
+  const password = formData.get("password")?.toString() ?? "";
+  if (!email.success) return { error: email.error.issues[0]?.message };
+  if (!password) return { error: "Enter your password.", email: email.data };
+  const next = safeNextPath(formData.get("next")?.toString());
+
+  try {
+    await enforceRateLimit("signin", email.data);
+  } catch (e) {
+    if (e instanceof RateLimitError)
+      return { error: "Too many tries. Wait a few minutes, or use an email link instead.", email: email.data };
+    throw e;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.data, password });
+  if (error || !data.user) {
+    if (error?.status === 429)
+      return { error: "Too many tries. Wait a few minutes, or use an email link instead.", email: email.data };
+    return { error: "Wrong email or password. No password yet? Use an email link, then set one in Settings.", email: email.data };
+  }
+
+  const [profile] = await db
+    .select({ username: schema.profiles.username })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.id, data.user.id))
+    .limit(1);
+  if (profile && !profile.username) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+  redirect(next);
 }
 
 export async function signOut() {

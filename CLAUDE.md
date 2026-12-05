@@ -1,4 +1,4 @@
-# MyMovieList
+# Lumiere
 
 A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers rather than film buffs (the opposite of Letterboxd's tone). Deployed on **Vercel**.
 
@@ -7,7 +7,7 @@ A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers ra
 @AGENTS.md
 
 ## Status
-Scaffolded: app shell, navigation, sign-in flow, database schema and helpers are in place. Feature pages are placeholders (`PagePlaceholder`). Setup steps for the external services are in [README.md](README.md).
+Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages. Not built yet: recommendations, reviews, data export and account deletion. Setup steps for the external services are in [README.md](README.md).
 
 ## Next.js 16 specifics (this repo)
 - `src/proxy.ts` replaces `middleware.ts` (renamed in Next 16). It only refreshes the Supabase session and redirects signed-out users from private pages.
@@ -20,9 +20,14 @@ Scaffolded: app shell, navigation, sign-in flow, database schema and helpers are
 - `src/env.ts` — validated env vars (`publicEnv()`, `serverEnv()`); `.env.example` lists them all.
 - `src/lib/auth.ts` — `getUser()`, `getProfile()`, `requireUser()`, `safeNextPath()`. `src/lib/supabase/` — server, browser and proxy clients (auth only).
 - `src/lib/tmdb.ts` (server-only fetch with retries), `src/lib/tmdb-image.ts` (CDN URLs), `src/lib/ratelimit.ts` (`enforceRateLimit`), `src/lib/recs/vectorizer.ts` (free feature hashing + switchable interface).
+- `src/lib/tmdb-browse.ts` — search, discover, rankings, home rows and title-page extras straight from TMDB, every function behind `"use cache"`. `src/lib/list/` — list labels, progress math and read queries; writes are server actions in `src/app/actions/list.ts`. `src/components/ui.tsx` — page header, URL tabs, filter chips, pagination, empty state.
+- `src/lib/titles/ratings.ts` — outside scores saved on `titles.ext_ratings`, refreshed after the response or by `refresh-ratings`; shown by `src/components/score-chips.tsx`. Never fetched while a page waits.
+- `src/lib/titles/rankings.ts` — our Top Movies / Top TV: ranking candidates seeded from TMDB's most-voted titles as light rows (`cached_at` = epoch, fully imported on first view), scored by `public.rebuild_title_stats()` (`drizzle/0010`: outside audience scores blended with our users' scores) into `title_stats`. Most Popular and Airing Now are still live TMDB lists.
+- `src/lib/titles/describe.ts` — fallback description when TMDB has no English overview (import tries other English regions, then the original language, stored in `titles.overview_language`). `src/lib/watch-links.ts` — where each Where-to-watch logo links (service search, else TMDB's watch page).
 - `src/lib/titles/import.ts` — the only code that calls TMDB for titles: `importTitle`, `getOrImportTitle` (first view), list import and refresh jobs, plus page read helpers. Read functions start with `await io()` (Partial Prefetching).
-- `src/components/title-page.tsx` — shared movie/TV page; `poster-card.tsx` — poster grid.
-- `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; jobs: `import-lists` (daily), `refresh-airing` (every few hours), `refresh-stale` (daily). Run locally with `npm run job -- <name>`.
+- `src/components/title-page.tsx` — shared movie/TV page (hero + tabs: Seasons, Where to watch, Cast, More like this); `tabs.tsx` — accessible tabs kept in the URL hash; `poster-card.tsx` — poster grid.
+- `src/app/api/cron/[job]/route.ts` — endpoints pg_cron calls with `Authorization: Bearer CRON_SECRET`; jobs: `import-lists` (daily), `refresh-airing` (every few hours), `refresh-stale` (daily), `refresh-ratings` (hourly, MDBList batch within a shared daily budget, `mdblist-budget.ts`), `seed-rankings` (weekly), `rebuild-rankings` (nightly; pg_cron can call `public.rebuild_title_stats()` directly). Run locally with `npm run job -- <name>`.
+- `src/app/settings/` — settings tabs; `actions.ts` holds every settings write (uploads are resized in the browser by `profile-images.tsx`, then checked by file signature on the server). `src/lib/username.ts` — shared username rules.
 - `src/components/` — our own Tailwind components; nav destinations live in `nav-items.ts`.
 
 ## Stack
@@ -31,7 +36,9 @@ Confirmed by the user:
 - **Supabase** Postgres with **pgvector**; **Drizzle** ORM
 - **Tailwind only** — no component library (no shadcn, Mantine, etc.); build our own accessible components
 - TMDB API for all title data
-- **Supabase Auth** via `@supabase/ssr` (Google, Discord, magic links)
+- **MDBList API** for outside scores (IMDb, Rotten Tomatoes, Metacritic, Letterboxd); optional `MDBLIST_API_KEY`, free tier 1,000 requests/day
+- **Supabase Auth** via `@supabase/ssr` (Google, Discord, magic links, optional passwords)
+- **Supabase Storage** for profile pictures and banners (public `profile-images` bucket, owner-only writes)
 - **Supabase pg_cron** for scheduled jobs (pg_net calls protected Vercel endpoints for TMDB jobs)
 - **Resend** as custom SMTP for Supabase magic-link emails in production
 - **Upstash Redis** for rate limits on writes
@@ -44,17 +51,17 @@ Only record a tech choice here as decided after the user has confirmed it.
 - **Scores are integers 1–10.** Statuses: Watching / Completed / On Hold / Dropped / Plan to Watch (+ Rewatching flag). Movies hide Watching and On Hold and show Completed as "Watched".
 - **Custom watchlists** are separate from status. Adding to a watchlist also adds the title as Plan to Watch if it isn't on the user's list (user setting can turn this off).
 - **Recommendations are free by default:** in-house feature vectors (genres, keywords, director/creator, top cast, decade, language; TF-IDF weighted, hashed to 512 dims) in pgvector. A paid embeddings provider must stay switchable by env var (`RECS_VECTORIZER`, `RECS_BLEND`) through the single `Vectorizer` interface, stored in `title_embeddings`, never overwriting the free vectors.
-- **Auth: Google, Discord and email magic links only. No passwords.** Everything is readable signed out; sign-in is asked for only when the user saves something, and the action completes after sign-in.
+- **Auth: Google, Discord and email magic links; a password is optional,** set in Settings (there's no password sign-up). Everything is readable signed out; sign-in is asked for only when the user saves something, and the action completes after sign-in.
 - **Navigation:** 5 destinations max (Home, Discover, Rankings, My List, Profile), never more than 2 levels deep, status/score/+1/add-to-watchlist always one tap away, search from anywhere, filters and tabs kept in the URL. No mega-menus or hamburger menus. See SPEC.md "Navigation and UX".
 
 ## Rules for code
-- **Never call TMDB on a page view.** Fetch once, save to our database, refresh later. Respect TMDB's rate limits.
+- **Never call TMDB (or MDBList) on a page view.** Title details: fetch once, save to our database, refresh later. Browse data (search, discover, rankings, cast, providers) may come from TMDB only through the `"use cache"` functions in `src/lib/tmdb-browse.ts`. Respect TMDB's rate limits.
 - **Show TMDB attribution** (and JustWatch for where-to-watch data); it's required by their terms.
 - **Load images straight from TMDB's image CDN**, not through Vercel's image optimization (it costs money at scale).
 - Every write checks permissions on the server; never trust the client.
 - Secrets live only in Vercel environment variables and a local `.env.local` that is never committed.
 - Keep the UI friendly and plain-spoken: readable text sizes, no jargon, WCAG AA contrast, keyboard accessible, works at phone width.
-- Database access goes through Drizzle on the server only. **Keep Row Level Security on for every table with no public policies**, so the browser-visible anon key can't touch our data. Never expose the service-role key or database URL to client code.
+- Database access goes through Drizzle on the server only. **Keep Row Level Security on for every table with no public policies**, so the browser-visible anon key can't touch our data. The one exception is Supabase Storage (`drizzle/0006`): signed-in users may write only to their own `profile-images/<user id>/` folder, uploaded from server actions with their own session. Never expose the service-role key or database URL to client code.
 - Check the user with `supabase.auth.getUser()` on the server before every write, not just the session cookie.
 - User data hangs off `profiles` (id = Supabase auth user id, cascade delete); don't create our own users or sessions tables.
 - Recommendations are recomputed on the next page load after a rating and cached; pg_cron jobs handle nightly/periodic work in small batches.
@@ -63,7 +70,7 @@ Only record a tech choice here as decided after the user has confirmed it.
 Development is on Windows; give shell commands in PowerShell.
 
 ## Open items
-- Project name and domain.
+- Domain. (The name is **Lumiere**, chosen by the user; the repo folder and npm package keep `mymovielist`.)
 - Monetization plan. Before any ads or payments: TMDB commercial license and Vercel Pro are needed.
 
 ## Commands

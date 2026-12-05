@@ -1,4 +1,4 @@
-# MyMovieList — Spec
+# Lumiere — Spec
 
 A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers rather than film buffs. Deployed on Vercel.
 
@@ -39,7 +39,7 @@ list_entries   user_id, title_id, status, score, progress_season, progress_episo
 season_scores  user_id, season_id, score
 reviews        id, user_id, title_id, body (≤500 chars), created_at, helpful_count
 title_stats    title_id, mean_score, weighted_score, members, rank, popularity_rank
-profiles       id (= auth.users.id, cascade delete), username, avatar, role, visibility, created_at
+profiles       id (= auth.users.id, cascade delete), username, avatar, banner (+ focus), bio, role, visibility, region, created_at
                (accounts, sessions and emails live in Supabase's own auth schema)
 watchlists     id, user_id, name, description, visibility ('private'|'unlisted'|'public'),
                cover_title_id, created_at, updated_at
@@ -108,7 +108,7 @@ Plan to Watch is the built-in watchlist: every title marked with that status. On
 ## Login and auth
 **Library:** Supabase Auth, used from Next.js through `@supabase/ssr` (session in cookies, read in server components, server actions and middleware). Free within Supabase's plan. Our own user data lives in `profiles`, keyed by the Supabase user id.
 
-**Decision:** no passwords. Sign-in is Google, Discord and email magic links only.
+**Decision:** sign-in is Google, Discord and email magic links. A password is optional: users can set one in Settings and then sign in with email + password. There is no password sign-up, and "forgot password" is an email link followed by setting a new one in Settings. (Changed in December 2026; originally no passwords.)
 
 **Ways to sign in**
 - Google and Discord (one tap).
@@ -196,7 +196,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
 - List management: add/update status, score, notes; TV **+1 episode** button and season/episode marker; mark a season watched.
-- Rankings: Top Movies, Top TV, Most Popular, Airing This Season (weighted/Bayesian score, rebuilt nightly).
+- Rankings: Top Movies, Top TV, Most Popular, Airing This Season. Top lists use our own score, rebuilt nightly: audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd (weighted by votes), blended with our users' average, which counts as much as the outside score once a title has 100 ratings here. Ranked when out, with 25,000+ outside votes (movies) / 5,000+ (TV), or 25 ratings here. Most Popular and Airing This Season come from TMDB while the site is small.
 - Profiles: public list with filters/sorting, stats (counts, days watched, mean score, score spread, top genres), 5 favorites, recent activity.
 - Custom watchlists (see Watchlists above).
 - Recommendations: content match + TMDB recommendations, feedback buttons, reasons, "my streaming services" setting.
@@ -213,5 +213,5 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 Follows and friends feed, shared/collaborative watchlists, liking or copying other people's watchlists, "friends who liked this" in recommendations, comments and forums.
 
 ## Open items
-- Project name and domain.
+- Domain. (Name decided: Lumiere.)
 - Monetization plan (affects TMDB license and Vercel plan).

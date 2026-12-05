@@ -1,0 +1,1 @@
+ALTER TABLE "titles" ADD COLUMN "overview_language" varchar(8);
