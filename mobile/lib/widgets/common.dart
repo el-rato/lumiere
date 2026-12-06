@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -199,27 +201,47 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = name.codeUnits.fold<int>(0, (h, c) => (h * 31 + c) % 360).toDouble();
-    final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    final letter = (RegExp(r'[\p{L}\p{N}]', unicode: true).firstMatch(name)?.group(0) ?? '?').toUpperCase();
     return ClipOval(
       child: SizedBox.square(
         dimension: size,
         child: url != null
-            ? CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, errorWidget: (_, _, _) => _letter(hue, letter))
-            : _letter(hue, letter),
+            ? CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, errorWidget: (_, _, _) => _letter(context, letter))
+            : _letter(context, letter),
       ),
     );
   }
 
-  Widget _letter(double hue, String letter) => ColoredBox(
-    color: HSLColor.fromAHSL(1, hue, 0.15, 0.32).toColor(),
-    child: Center(
-      child: Text(
-        letter,
-        style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w800, color: const Color(0xFFECE7DF)),
+  /// No picture: the first letter on a dark disc lit from above, the light falling a little
+  /// differently per person (same as the website's default pictures).
+  Widget _letter(BuildContext context, String letter) {
+    final p = context.palette;
+    final angle = name.codeUnits.fold<int>(0, (h, c) => (h * 31 + c) % 360) * math.pi / 180;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: p.line, width: 1),
+        gradient: RadialGradient(
+          center: Alignment(0.64 * math.cos(angle), -0.56 + 0.28 * math.sin(angle)),
+          radius: 1.3,
+          colors: [p.surface2, p.surface, p.bg],
+          stops: const [0, 0.55, 1],
+        ),
       ),
-    ),
-  );
+      child: Center(
+        child: Text(
+          letter,
+          style: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            fontSize: size * 0.46,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: p.text.withValues(alpha: 0.9),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The "Profile" spot at the top left of every tab: your picture, or a sign-in button.
