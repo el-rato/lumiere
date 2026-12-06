@@ -202,6 +202,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 **Discover**
 - Browse by genre, mood/keyword, decade, language, streaming service; movies and TV together or apart.
+- The default "Most popular" view rotates daily (UTC): its first 10 pages are a fresh shuffle each day of the ~200 most popular titles matching the filters, the same for everyone that day. Later pages, "Highest rated" and "Newest" keep TMDB's order.
 
 **Rankings**
 - Tabs: Top Movies · Top TV · Most Popular · Airing This Season, with genre and year filters.

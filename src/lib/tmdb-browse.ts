@@ -95,26 +95,94 @@ export type DiscoverFilters = {
   page: number;
 };
 
+/**
+ * The "Most popular" view rotates once a day (UTC): the first DAILY_POOL_PAGES
+ * pages are a shuffle of that many TMDB pages of popular titles, reshuffled
+ * with a new seed each day, so page 1 shows a different mix every day. Later
+ * pages follow TMDB's order. "Highest rated" and "Newest" keep their order.
+ */
+const DAILY_POOL_PAGES = 10;
+
 export async function discoverTitles(f: DiscoverFilters) {
-  "use cache";
-  cacheLife("hours");
+  const day = new Date().toISOString().slice(0, 10);
+  if (f.sort === "popular" && f.page <= DAILY_POOL_PAGES) {
+    const pool = await dailyDiscoverPool({ mediaType: f.mediaType, genre: f.genre, decade: f.decade }, day);
+    const poolPages = Math.ceil(pool.items.length / 20);
+    if (f.page <= poolPages) {
+      return {
+        items: pool.items.slice((f.page - 1) * 20, f.page * 20),
+        totalPages: Math.max(pool.totalPages, poolPages),
+      };
+    }
+  }
+  return discoverPage(f, day);
+}
+
+type DiscoverQuery = Omit<DiscoverFilters, "page">;
+
+function discoverParams(f: DiscoverQuery, page: number, day: string) {
   const dateField = f.mediaType === "movie" ? "primary_release_date" : "first_air_date";
-  const today = new Date().toISOString().slice(0, 10);
   const params: Record<string, string | number | undefined> = {
-    page: f.page,
+    page,
     include_adult: "false",
     with_genres: f.genre,
     sort_by: f.sort === "top" ? "vote_average.desc" : f.sort === "new" ? `${dateField}.desc` : "popularity.desc",
     "vote_count.gte": f.sort === "top" ? 500 : f.sort === "new" ? 20 : 50,
-    [`${dateField}.lte`]: today,
+    [`${dateField}.lte`]: day,
   };
   if (f.decade) {
     const end = `${f.decade + 9}-12-31`;
     params[`${dateField}.gte`] = `${f.decade}-01-01`;
-    params[`${dateField}.lte`] = end < today ? end : today;
+    params[`${dateField}.lte`] = end < day ? end : day;
   }
-  const res = await tmdbFetch<TmdbPage<RawItem>>(`/discover/${f.mediaType}`, params);
+  return params;
+}
+
+async function discoverPage(f: DiscoverFilters, day: string) {
+  "use cache";
+  cacheLife("hours");
+  const res = await tmdbFetch<TmdbPage<RawItem>>(`/discover/${f.mediaType}`, discoverParams(f, f.page, day));
   return { items: items(res.results, f.mediaType), totalPages: Math.min(res.total_pages, 500) };
+}
+
+/** One day's shuffled pool of popular titles. `day` is part of the cache key, so it changes daily. */
+async function dailyDiscoverPool(f: Omit<DiscoverQuery, "sort">, day: string) {
+  "use cache";
+  cacheLife("days");
+  const q: DiscoverQuery = { ...f, sort: "popular" };
+  const path = `/discover/${f.mediaType}`;
+  const first = await tmdbFetch<TmdbPage<RawItem>>(path, discoverParams(q, 1, day));
+  const pages = Math.min(first.total_pages, DAILY_POOL_PAGES);
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) =>
+      tmdbFetch<TmdbPage<RawItem>>(path, discoverParams(q, i + 2, day)).catch(() => null),
+    ),
+  );
+  const seen = new Set<number>();
+  const pool = [first, ...rest]
+    .flatMap((p) => (p ? items(p.results, f.mediaType) : []))
+    .filter((it) => !seen.has(it.tmdbId) && seen.add(it.tmdbId));
+  shuffle(pool, seededRandom(`${day}:${f.mediaType}:${f.genre ?? ""}:${f.decade ?? ""}`));
+  return { items: pool, totalPages: Math.min(first.total_pages, 500) };
+}
+
+/** Small deterministic PRNG (mulberry32) seeded from a string, so a day's order is the same for everyone. */
+function seededRandom(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle<T>(arr: T[], rand: () => number) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
 }
 
 export type RankingList = "top_movies" | "top_tv" | "popular" | "airing";
