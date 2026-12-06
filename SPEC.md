@@ -74,9 +74,8 @@ Personal picks based on what the user rates, watches, drops and saves. Everythin
 Candidates are then filtered (nothing already on the user's list or dismissed), scored, and lightly boosted for titles on the user's streaming services and for quality (weighted score). The final list is mixed so it isn't all one genre.
 
 **Where picks show up**
-- Home: **For You** row, plus **Because you liked X** rows.
+- Home: **What to watch tonight**, the main picks row: the For you picks (new titles the user hasn't added) with titles from their own Plan to Watch and watchlists mixed in, two new picks then one saved title. Saved titles show where they're saved and the runtime; new picks show their reason and the feedback buttons. Plus **Because you liked X** rows.
 - Title page: **If you like this** (similar titles).
-- Home: **What to watch tonight**, picked from the user's own watchlists and Plan to Watch, with the runtime in the reason.
 - Every pick shows a one-line reason ("Because you rated Severance 9", "You like sci-fi thrillers").
 
 **When it's computed**
@@ -84,7 +83,7 @@ Candidates are then filtered (nothing already on the user's list or dismissed), 
 - Picks are recomputed on the next page load if out of date, then cached in `recs_cache`, so they update right after a rating rather than waiting for a job.
 - Picks are also recomputed once they're a day old. A user needs at least one liked title (a good score, Completed or Watching, a favorite or More like this); until then Home shows a "Rate a few titles" card linking to `/welcome/rate`.
 - Title feature vectors are built on demand for seed and candidate titles that lack one (`ensureVectors`). The `build-features` cron job (`src/lib/recs/features.ts`, nightly) recalculates the IDF weights in SQL as the catalog grows and rebuilds vectors in batches.
-- Code: `src/lib/recs/engine.ts` (`getRecs`, `computeRecs`, `saveFeedback`). Rows: For you (20, at most 5 per seed), up to 2 "Because you liked X" rows (only with 2+ seeds, never repeating For you), and What to watch tonight.
+- Code: `src/lib/recs/engine.ts` (`getRecs`, `computeRecs`, `saveFeedback`). Cached rows: For you (20, at most 5 per seed), up to 2 "Because you liked X" rows (only with 2+ seeds, never repeating For you), and tonight (up to 10 saved titles, best match first). `getRecs` mixes For you and tonight into `watchTonight`, which Home shows as What to watch tonight; `/api/v1/recs` also still returns `forYou` and `tonight` separately for older app versions.
 - Total running cost of the engine: $0 beyond the database.
 
 **Switching to a paid embeddings API later**

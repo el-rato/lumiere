@@ -415,12 +415,17 @@ export type RecItem = {
   backdropPath: string | null;
   voteAverage?: number;
   reason: string;
+  /** In What to watch tonight: true for a new pick, false for a saved title (no feedback buttons). */
+  fresh?: boolean;
 };
 
 export type RecRows = {
   forYou: RecItem[];
   because: { seed: { titleId: number; mediaType: MediaType; tmdbId: number; name: string }; items: RecItem[] }[];
+  /** Saved titles only (Plan to Watch, watchlists). Kept for older app versions. */
   tonight: RecItem[];
+  /** What to watch tonight as Home shows it: the For you picks with the saved titles mixed in. */
+  watchTonight: RecItem[];
   /** True when the user hasn't rated or watched enough for picks yet. */
   needsRatings: boolean;
 };
@@ -481,7 +486,19 @@ export async function getRecs(userId: string, region = "US"): Promise<RecRows> {
     return seed ? [{ seed, items: rows.filter((r) => r.row === `because:${id}`).map(toItem) }] : [];
   });
 
-  return { forYou, because, tonight: tonightRows, needsRatings: forYou.length === 0 };
+  return { forYou, because, tonight: tonightRows, watchTonight: mixTonight(forYou, tonightRows), needsRatings: forYou.length === 0 };
+}
+
+/** Two new picks, then one saved title, and so on; whatever is left of either goes at the end. */
+function mixTonight(fresh: RecItem[], saved: RecItem[]) {
+  const out: RecItem[] = [];
+  let f = 0;
+  let s = 0;
+  while (f < fresh.length || s < saved.length) {
+    for (let i = 0; i < 2 && f < fresh.length; i++) out.push({ ...fresh[f++], fresh: true });
+    if (s < saved.length) out.push({ ...saved[s++], fresh: false });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
