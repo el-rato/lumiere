@@ -2,7 +2,7 @@
 
 import { useId, useOptimistic, useState } from "react";
 import { getSeasonEpisodes, markSeasonWatched, setEpisodeWatched } from "@/app/actions/list";
-import { episodesBefore, type SeasonCount } from "@/lib/list/progress";
+import { airedCount, episodesBefore, type SeasonCount } from "@/lib/list/progress";
 import { useListAction } from "./use-list-action";
 
 type Season = SeasonCount & { id: number; name: string | null; airDate: string | null };
@@ -115,11 +115,8 @@ function SeasonItem({
   function markSeason() {
     // Same rule as the server: up to the last aired episode we know of, never backwards.
     const aired =
-      episodes.state === "ready"
-        ? Math.min(
-            episodes.episodes.reduce((n, e) => (!e.airDate || e.airDate <= today ? Math.max(n, e.episodeNumber) : n), 0),
-            s.episodeCount,
-          )
+      episodes.state === "ready" && episodes.episodes.length > 0
+        ? airedCount(episodes.episodes, today, s.episodeCount)
         : s.episodeCount;
     run(
       () => markSeasonWatched(titleId, s.seasonNumber),
@@ -133,8 +130,9 @@ function SeasonItem({
     );
   }
 
-  function setEpisode(episode: number, value: boolean) {
-    const position = before + episode;
+  /** `episode` is TMDB's number (sent to the server); `ordinal` is its place in the season (1–N), which is what progress counts. */
+  function setEpisode(episode: number, ordinal: number, value: boolean) {
+    const position = before + Math.min(ordinal, s.episodeCount);
     const code = `S${s.seasonNumber} E${episode}`;
     run(
       () => setEpisodeWatched(titleId, s.seasonNumber, episode, value),
@@ -208,8 +206,10 @@ function SeasonItem({
         )}
         {open && episodes.state === "ready" && episodes.episodes.length > 0 && (
           <ol className="divide-y divide-line" aria-label={`${label} episodes`}>
-            {episodes.episodes.map((e) => {
-              const position = before + e.episodeNumber;
+            {episodes.episodes.map((e, i) => {
+              // Episodes come sorted by number; TMDB doesn't always start a season at E1.
+              const ordinal = i + 1;
+              const position = before + ordinal;
               const isWatched = watched >= position;
               const unaired = Boolean(e.airDate && e.airDate > today);
               const upNext = watched > 0 && !unaired && position === watched + 1;
@@ -228,7 +228,7 @@ function SeasonItem({
                         type="checkbox"
                         checked={isWatched}
                         disabled={unaired}
-                        onChange={(ev) => setEpisode(e.episodeNumber, ev.currentTarget.checked)}
+                        onChange={(ev) => setEpisode(e.episodeNumber, ordinal, ev.currentTarget.checked)}
                         aria-label={`S${s.seasonNumber} E${e.episodeNumber} watched: ${title}`}
                         className="peer size-6 cursor-pointer appearance-none rounded-md border-2 border-muted bg-bg checked:border-accent checked:bg-accent disabled:cursor-default disabled:opacity-40"
                       />

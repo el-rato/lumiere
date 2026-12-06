@@ -30,6 +30,22 @@ export function episodesBefore(seasons: SeasonCount[], seasonNumber: number) {
     .reduce((sum, s) => sum + s.episodeCount, 0);
 }
 
+/**
+ * Where an episode sits in its season, counting from 1. TMDB doesn't always
+ * number a season's episodes from 1 (One Piece's Egghead season runs E1089–E1155),
+ * so the episode number alone is not a position. Null when it isn't in the list.
+ */
+export function episodeOrdinal(episodes: { episodeNumber: number }[], episodeNumber: number): number | null {
+  if (!episodes.some((e) => e.episodeNumber === episodeNumber)) return null;
+  return episodes.filter((e) => e.episodeNumber <= episodeNumber).length;
+}
+
+/** How many of a season's episodes have aired, by position (episodes with no date count as aired), at most `cap`. */
+export function airedCount(episodes: { episodeNumber: number; airDate: string | null }[], today: string, cap: number) {
+  const last = episodes.reduce((n, e) => (!e.airDate || e.airDate <= today ? Math.max(n, e.episodeNumber) : n), -Infinity);
+  return Math.min(last === -Infinity ? 0 : (episodeOrdinal(episodes, last) ?? 0), cap);
+}
+
 export const formatEpisode = (p: { season: number; episode: number } | null) => (p ? `S${p.season} · E${p.episode}` : "Not started");
 
 type ProgressStatus = "watching" | "completed" | "on_hold" | "dropped" | "plan_to_watch";

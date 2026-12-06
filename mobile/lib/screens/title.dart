@@ -652,9 +652,11 @@ class _SeasonTileState extends State<_SeasonTile> {
               ),
             if (_episodes!.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text('No episode list yet.', style: TextStyle(color: p.muted))),
-            for (final e in _episodes!)
+            // Progress counts an episode's place in the season (1–N), not TMDB's number:
+            // some seasons don't start at E1 (One Piece's Egghead season is E1089–E1155).
+            for (final (i, e) in _episodes!.indexed)
               CheckboxListTile(
-                value: e.episodeNumber <= widget.watchedInSeason,
+                value: i + 1 <= widget.watchedInSeason,
                 controlAffinity: ListTileControlAffinity.leading,
                 enabled: e.aired,
                 title: Text('${e.episodeNumber}. ${e.name ?? 'Episode ${e.episodeNumber}'}',
