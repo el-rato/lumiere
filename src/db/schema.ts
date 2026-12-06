@@ -155,6 +155,8 @@ export const seasons = pgTable(
     name: text("name"),
     episodeCount: smallint("episode_count").notNull().default(0),
     airDate: date("air_date"),
+    /** When this season's episodes (and their ratings) were last fetched from TMDB; null = never with ratings. */
+    episodesFetchedAt: timestamp("episodes_fetched_at", { withTimezone: true }),
   },
   (t) => [unique("seasons_title_number_unique").on(t.titleId, t.seasonNumber)],
 ).enableRLS();
@@ -171,6 +173,9 @@ export const episodes = pgTable(
     name: text("name"),
     airDate: date("air_date"),
     runtime: smallint("runtime"),
+    /** TMDB's average for this episode (0–10) and its vote count. */
+    voteAverage: real("vote_average"),
+    voteCount: integer("vote_count"),
   },
   (t) => [unique("episodes_season_number_unique").on(t.seasonId, t.episodeNumber), index("episodes_air_date_idx").on(t.airDate)],
 ).enableRLS();

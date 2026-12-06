@@ -6,7 +6,15 @@ import { episodesBefore, type SeasonCount } from "@/lib/list/progress";
 import { useListAction } from "./use-list-action";
 
 type Season = SeasonCount & { id: number; name: string | null; airDate: string | null };
-type Episode = { episodeNumber: number; name: string | null; airDate: string | null; runtime: number | null };
+type Episode = {
+  episodeNumber: number;
+  name: string | null;
+  airDate: string | null;
+  runtime: number | null;
+  /** TMDB's average out of 10; null when not enough votes. */
+  rating?: number | null;
+  ratingVotes?: number | null;
+};
 type Run = ReturnType<typeof useListAction>["run"];
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -242,6 +250,17 @@ function SeasonItem({
                     {upNext && (
                       <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text">
                         Up next
+                      </span>
+                    )}
+                    {e.rating != null && !unaired && (
+                      <span
+                        className="w-12 shrink-0 text-right text-sm text-muted tabular-nums"
+                        title={`TMDB rating from ${e.ratingVotes?.toLocaleString("en-US")} votes`}
+                      >
+                        <span aria-hidden="true">★ {e.rating.toFixed(1)}</span>
+                        <span className="sr-only">
+                          Rated {e.rating.toFixed(1)} out of 10 on TMDB
+                        </span>
                       </span>
                     )}
                   </label>

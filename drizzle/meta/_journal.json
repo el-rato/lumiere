@@ -78,6 +78,13 @@
       "when": 1796440077314,
       "tag": "0010_rebuild_title_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796597344506,
+      "tag": "0011_episode_ratings",
+      "breakpoints": true
     }
   ]
 }

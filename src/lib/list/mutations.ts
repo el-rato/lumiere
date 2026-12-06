@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, max, sql } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { LIST_STATUSES } from "@/lib/list/labels";
@@ -267,10 +268,16 @@ export async function seasonEpisodes(
   const sn = seasonSchema.safeParse(season);
   if (!id.success || !sn.success) return { ok: false, message: "Couldn't load these episodes." };
   try {
-    const episodes = await getOrImportEpisodes(id.data, sn.data, async () => {
-      await enforceRateLimit("episodes", await rateKey());
-      return true;
-    });
+    const episodes = await getOrImportEpisodes(
+      id.data,
+      sn.data,
+      async () => {
+        await enforceRateLimit("episodes", await rateKey());
+        return true;
+      },
+      // A month-old season (ratings may have moved): refetch after the response, never while someone waits.
+      (task) => after(() => task().catch(() => {})),
+    );
     if (!episodes) return { ok: false, message: "Couldn't find this season." };
     return { ok: true, episodes };
   } catch (e) {
