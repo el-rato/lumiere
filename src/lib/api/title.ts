@@ -9,6 +9,7 @@ import { getTitleExtras } from "@/lib/tmdb-browse";
 import { fallbackDescription, languageName } from "@/lib/titles/describe";
 import { getGenreNames, getOrImportTitle, getSeasons, refreshIfStale } from "@/lib/titles/import";
 import { refreshRatingsIfStale } from "@/lib/titles/ratings";
+import { isUnreleased } from "@/lib/titles/release";
 import { watchLink } from "@/lib/watch-links";
 import { withEntries } from "./server";
 
@@ -63,6 +64,7 @@ export async function titleDetail(mediaType: "movie" | "tv", tmdbId: number, use
     href: watchLink(p.name, title.name, providers?.link ?? null),
   });
 
+  const unreleased = isUnreleased(title);
   return {
     id: title.id,
     mediaType,
@@ -94,10 +96,12 @@ export async function titleDetail(mediaType: "movie" | "tv", tmdbId: number, use
         },
     tagline: extras?.tagline ?? null,
     trailerKey: extras?.trailerKey ?? null,
-    ratings: title.extRatings ?? [],
-    tmdbRating: extras?.rating ?? null,
+    // Not out yet: no scores (early ones are hype votes, not reviews).
+    unreleased,
+    ratings: unreleased ? [] : (title.extRatings ?? []),
+    tmdbRating: unreleased ? null : (extras?.rating ?? null),
     rank: stats?.rank ?? null,
-    score: stats?.weightedScore != null ? stats.weightedScore / 10 : null,
+    score: !unreleased && stats?.weightedScore != null ? stats.weightedScore / 10 : null,
     seasons: seasons
       .filter((s) => s.seasonNumber > 0)
       .map((s) => ({ seasonNumber: s.seasonNumber, name: s.name, episodeCount: s.episodeCount, airDate: s.airDate })),

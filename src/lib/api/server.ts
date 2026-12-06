@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/env";
 import { getEntriesForTmdb } from "@/lib/list/queries";
 import type { ListStatus } from "@/lib/list/labels";
+import { isUnreleased, todayIso } from "@/lib/titles/release";
 
 /**
  * Helpers for the app API (src/app/api/v1), used by the Android app.
@@ -79,11 +80,20 @@ export function intParam(value: string | null, { min = 1, max = 1_000_000 } = {}
   return n >= min && n <= max ? n : undefined;
 }
 
-/** Adds the viewer's own status and score to each title (for badges on poster cards). */
+/**
+ * Adds the viewer's own status and score to each title (for badges on poster
+ * cards), and drops the outside score from titles that aren't out yet (the
+ * app hides a missing score; see src/lib/titles/release.ts).
+ */
 export async function withEntries<T extends { mediaType: "movie" | "tv"; tmdbId: number }>(
   userId: string | null | undefined,
   items: T[],
-): Promise<(T & { entry: { status: ListStatus; score: number | null } | null })[]> {
+): Promise<(T & { entry: { status: ListStatus; score: number | null } | null; unreleased: boolean })[]> {
   const map = userId ? await getEntriesForTmdb(userId, items).catch(() => new Map()) : new Map();
-  return items.map((i) => ({ ...i, entry: map.get(`${i.mediaType}:${i.tmdbId}`) ?? null }));
+  const today = todayIso();
+  return items.map((i) => {
+    const unreleased = isUnreleased(i as { releaseDate?: string | null; year?: number | null }, today);
+    const hidden = unreleased && "voteAverage" in i ? { voteAverage: null } : {};
+    return { ...i, ...hidden, entry: map.get(`${i.mediaType}:${i.tmdbId}`) ?? null, unreleased };
+  });
 }

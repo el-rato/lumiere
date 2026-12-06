@@ -3,6 +3,7 @@ import { apiAuth, handle, intParam, json, withEntries } from "@/lib/api/server";
 import { DECADES } from "@/lib/discover";
 import { getRanking } from "@/lib/tmdb-browse";
 import { getRankedTitles, getRankingGenres, RANKING_PAGE_SIZE, withWorldScores } from "@/lib/titles/rankings";
+import { isUnreleased, todayIso, UNRELEASED_LABEL } from "@/lib/titles/release";
 
 /** Rankings, same lists as src/app/rankings/page.tsx: our Top Movies / Top TV, and TMDB's Most Popular / Airing Now. */
 const LISTS = [
@@ -66,7 +67,10 @@ export async function GET(request: NextRequest) {
     const tmdb = await getRanking(current.value as "popular" | "airing", page).catch(() => null);
     if (!tmdb) return json({ ok: false, reason: "error", message: "Couldn't load this ranking." }, 502);
     const scored = await withWorldScores(tmdb.items);
-    const items = scored.map((t, i) => ({
+    const today = todayIso();
+    const items = scored.map((t, i) => {
+      const unreleased = isUnreleased(t, today);
+      return {
       rank: (page - 1) * RANKING_PAGE_SIZE + i + 1,
       mediaType: t.mediaType,
       tmdbId: t.tmdbId,
@@ -76,10 +80,12 @@ export async function GET(request: NextRequest) {
       backdropPath: t.backdropPath,
       genres: [t.mediaType === "movie" ? "Movie" : "TV"],
       overview: t.overview || null,
-      score: t.voteAverage > 0 ? t.voteAverage : null,
-      scoreNote: t.voteCount > 0 ? `${t.voteCount.toLocaleString("en-US")} votes` : "New",
+      releaseDate: t.releaseDate,
+      score: !unreleased && t.voteAverage > 0 ? t.voteAverage : null,
+      scoreNote: unreleased ? UNRELEASED_LABEL : t.voteCount > 0 ? `${t.voteCount.toLocaleString("en-US")} votes` : "New",
       ratings: [],
-    }));
+      };
+    });
     return json({
       list: current.value,
       lists,

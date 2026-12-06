@@ -15,8 +15,10 @@ export function languageName(code: string | null | undefined) {
   }
 }
 
-const formatDate = (iso: string) =>
+/** "2026-12-24" → "December 24, 2026". */
+export const formatLongDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const formatDate = formatLongDate;
 
 /**
  * e.g. "A Tamil-language action film, out December 24, 2026." or

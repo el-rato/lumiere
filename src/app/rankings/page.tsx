@@ -1,13 +1,14 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Poster, titleHref } from "@/components/poster-card";
+import { Poster, titleHref, UnreleasedTag } from "@/components/poster-card";
 import { EmptyState, PageHeader, Pagination, RankNumber, TabLinks, pageParam, param } from "@/components/ui";
 import { RankingFilters } from "@/components/ranking-filters";
 import { rankingHref } from "@/lib/ranking-href";
 import { getRanking } from "@/lib/tmdb-browse";
 import { fallbackDescription } from "@/lib/titles/describe";
 import type { ExtRating } from "@/lib/titles/ext-rating";
+import { isUnreleased } from "@/lib/titles/release";
 import { getRankedTitles, getRankingGenres, RANKING_PAGE_SIZE, withWorldScores, type RankedTitle } from "@/lib/titles/rankings";
 
 export const metadata = { title: "Rankings" };
@@ -209,10 +210,14 @@ async function TmdbRanking({ list, page }: { list: "popular" | "airing" | ListVa
                           })}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end">
-                      <span className="text-xl font-extrabold">{t.voteAverage > 0 ? `★ ${t.voteAverage.toFixed(1)}` : "New"}</span>
-                      {t.voteCount > 0 && <span className="text-xs text-muted">{t.voteCount.toLocaleString("en-US")} votes</span>}
-                    </div>
+                    {isUnreleased(t, today) ? (
+                      <UnreleasedTag className="shrink-0" />
+                    ) : (
+                      <div className="flex shrink-0 flex-col items-end">
+                        <span className="text-xl font-extrabold">{t.voteAverage > 0 ? `★ ${t.voteAverage.toFixed(1)}` : "New"}</span>
+                        {t.voteCount > 0 && <span className="text-xs text-muted">{t.voteCount.toLocaleString("en-US")} votes</span>}
+                      </div>
+                    )}
                   </Link>
                 </li>
               );

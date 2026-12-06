@@ -3,12 +3,13 @@ import Link from "next/link";
 import { RankNumber } from "@/components/ui";
 import { Suspense, type ReactNode } from "react";
 import { ContinueCard } from "@/components/list/continue-card";
-import { Poster, PosterRow, PosterRowSkeleton, titleHref, type PosterCardTitle } from "@/components/poster-card";
+import { Poster, PosterRow, PosterRowSkeleton, titleHref, UnreleasedTag, type PosterCardTitle } from "@/components/poster-card";
 import { PicksSection } from "@/components/recs";
 import { getUser } from "@/lib/auth";
 import { getContinueWatching } from "@/lib/list/queries";
 import { getHomeRow, getRanking } from "@/lib/tmdb-browse";
 import { withWorldScores } from "@/lib/titles/rankings";
+import { isUnreleased } from "@/lib/titles/release";
 
 /** Home: your own stuff first (continue watching, picks), then what's popular as plain ranked lists. No banner. */
 export default function HomePage({ searchParams }: PageProps<"/">) {
@@ -118,7 +119,9 @@ function RankedList({ titles }: { titles: PosterCardTitle[] }) {
                 {t.year ?? "TBA"} · {t.mediaType === "movie" ? "Movie" : "TV"}
               </span>
             </span>
-            {t.voteAverage ? (
+            {isUnreleased(t) ? (
+              <UnreleasedTag className="shrink-0" />
+            ) : t.voteAverage ? (
               <span className="shrink-0 text-sm text-muted tabular-nums">★ {t.voteAverage.toFixed(1)}</span>
             ) : null}
           </Link>

@@ -4,11 +4,12 @@ import { getUser } from "@/lib/auth";
 import type { ListStatus } from "@/lib/list/labels";
 import { getEntriesForTmdb } from "@/lib/list/queries";
 import { withWorldScores } from "@/lib/titles/rankings";
+import { isUnreleased } from "@/lib/titles/release";
 import { QuickAdd } from "./list/quick-add";
-import { Poster, titleHref, type PosterCardTitle } from "./poster";
+import { Poster, titleHref, UnreleasedTag, type PosterCardTitle } from "./poster";
 import { ScrollRow } from "./scroll-row";
 
-export { Poster, titleHref, type PosterCardTitle };
+export { Poster, titleHref, UnreleasedTag, type PosterCardTitle };
 
 /** Shared by a poster card and the title page, so the poster morphs between them. */
 export const posterTransitionName = (t: Pick<PosterCardTitle, "mediaType" | "tmdbId">) => `poster-${t.mediaType}-${t.tmdbId}`;
@@ -18,6 +19,7 @@ export const posterTransitionName = (t: Pick<PosterCardTitle, "mediaType" | "tmd
  * leave it undefined to hide the quick-add control (e.g. on someone's profile).
  */
 export function PosterCard({ title, status, badge }: { title: PosterCardTitle; status?: ListStatus | null; badge?: ReactNode }) {
+  const unreleased = isUnreleased(title);
   return (
     <div className="group relative flex flex-col gap-2">
       <Link href={titleHref(title)} className="flex flex-col gap-2 rounded-lg outline-offset-4">
@@ -38,8 +40,9 @@ export function PosterCard({ title, status, badge }: { title: PosterCardTitle; s
           </span>
           <span className="text-sm text-muted">
             {title.year ?? "TBA"} · {title.mediaType === "movie" ? "Movie" : "TV"}
-            {title.voteAverage ? ` · ★ ${title.voteAverage.toFixed(1)}` : ""}
+            {!unreleased && title.voteAverage ? ` · ★ ${title.voteAverage.toFixed(1)}` : ""}
           </span>
+          {unreleased && <UnreleasedTag className="mt-1 self-start" />}
         </div>
       </Link>
       {status !== undefined && (
