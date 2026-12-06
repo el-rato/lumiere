@@ -229,14 +229,25 @@ class Season {
 }
 
 class Episode {
-  const Episode({required this.episodeNumber, this.name, this.airDate, this.runtime});
+  const Episode({required this.episodeNumber, this.name, this.airDate, this.runtime, this.rating, this.ratingVotes});
   final int episodeNumber;
   final String? name;
   final String? airDate;
   final int? runtime;
 
+  /// TMDB's average out of 10; null when too few votes (the server decides).
+  final double? rating;
+  final int? ratingVotes;
+
   static List<Episode> list(Object? v) => _list(v)
-      .map((j) => Episode(episodeNumber: _int(j['episodeNumber']) ?? 0, name: _str(j['name']), airDate: _str(j['airDate']), runtime: _int(j['runtime'])))
+      .map((j) => Episode(
+            episodeNumber: _int(j['episodeNumber']) ?? 0,
+            name: _str(j['name']),
+            airDate: _str(j['airDate']),
+            runtime: _int(j['runtime']),
+            rating: _double(j['rating']),
+            ratingVotes: _int(j['ratingVotes']),
+          ))
       .toList();
 
   /// Episodes with no date count as aired, like the website.

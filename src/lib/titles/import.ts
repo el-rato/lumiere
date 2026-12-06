@@ -265,45 +265,85 @@ export async function getSeasons(titleId: number) {
     .orderBy(asc(schema.seasons.seasonNumber));
 }
 
-export type EpisodeRow = { episodeNumber: number; name: string | null; airDate: string | null; runtime: number | null };
+export type EpisodeRow = {
+  episodeNumber: number;
+  name: string | null;
+  airDate: string | null;
+  runtime: number | null;
+  /** TMDB's average out of 10; null when too few people have rated the episode to be meaningful. */
+  rating: number | null;
+  ratingVotes: number | null;
+};
+
+/** Episodes with fewer TMDB votes than this show no rating (a handful of votes is noise). */
+export const EPISODE_RATING_MIN_VOTES = 5;
+
+/** Episode ratings change slowly; refetch a season's episodes after this long (in the background). */
+const EPISODES_FRESH_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * One season's episodes, for when someone opens a season. Saved the first time
- * (TMDB is asked once per season) and fetched again only when the season has
- * more episodes than we saved (an airing season, refreshed by the title jobs).
+ * (TMDB is asked once per season) and fetched again while someone waits only
+ * when the season has more episodes than we saved (an airing season) or was
+ * saved before we stored ratings. Older than a month: shown as saved, and
+ * refetched after the response for next time.
  * `allowImport` is checked only when TMDB would be asked, so callers can rate limit just that.
  */
 export async function getOrImportEpisodes(
   titleId: number,
   seasonNumber: number,
   allowImport: () => Promise<boolean>,
+  refreshLater?: (task: () => Promise<unknown>) => void,
 ): Promise<EpisodeRow[] | null> {
   const [season] = await db
-    .select({ id: schema.seasons.id, episodeCount: schema.seasons.episodeCount, tmdbId: schema.titles.tmdbId })
+    .select({
+      id: schema.seasons.id,
+      episodeCount: schema.seasons.episodeCount,
+      fetchedAt: schema.seasons.episodesFetchedAt,
+      tmdbId: schema.titles.tmdbId,
+    })
     .from(schema.seasons)
     .innerJoin(schema.titles, eq(schema.titles.id, schema.seasons.titleId))
     .where(and(eq(schema.seasons.titleId, titleId), eq(schema.seasons.seasonNumber, seasonNumber), eq(schema.titles.mediaType, "tv")))
     .limit(1);
   if (!season) return null;
 
-  const read = () =>
-    db
+  const read = async (): Promise<EpisodeRow[]> => {
+    const rows = await db
       .select({
         episodeNumber: schema.episodes.episodeNumber,
         name: schema.episodes.name,
         airDate: schema.episodes.airDate,
         runtime: schema.episodes.runtime,
+        voteAverage: schema.episodes.voteAverage,
+        voteCount: schema.episodes.voteCount,
       })
       .from(schema.episodes)
       .where(eq(schema.episodes.seasonId, season.id))
       .orderBy(asc(schema.episodes.episodeNumber));
+    return rows.map(({ voteAverage, voteCount, ...e }) => {
+      const rated = voteAverage != null && voteAverage > 0 && (voteCount ?? 0) >= EPISODE_RATING_MIN_VOTES;
+      return { ...e, rating: rated ? Math.round(voteAverage * 10) / 10 : null, ratingVotes: rated ? voteCount : null };
+    });
+  };
 
   const saved = await read();
-  if (saved.length >= season.episodeCount || !(await allowImport())) return saved;
+  const incomplete = saved.length < season.episodeCount || season.fetchedAt === null;
+  const stale = season.fetchedAt !== null && Date.now() - season.fetchedAt.getTime() > EPISODES_FRESH_FOR_MS;
 
+  if (!incomplete) {
+    if (stale && refreshLater) refreshLater(async () => (await allowImport()) && importEpisodes(season, seasonNumber));
+    return saved;
+  }
+  if (!(await allowImport())) return saved;
+  return (await importEpisodes(season, seasonNumber)) ? read() : saved;
+}
+
+/** Saves one season's episodes and their ratings from TMDB. False when TMDB had nothing. */
+async function importEpisodes(season: { id: number; tmdbId: number }, seasonNumber: number) {
   const data = await tmdbFetch<TmdbTvSeasonDetails>(`/tv/${season.tmdbId}/season/${seasonNumber}`).catch(() => null);
   const fetched = data?.episodes.filter((e) => e.episode_number > 0) ?? [];
-  if (fetched.length === 0) return saved;
+  if (fetched.length === 0) return false;
   await db
     .insert(schema.episodes)
     .values(
@@ -313,13 +353,22 @@ export async function getOrImportEpisodes(
         name: e.name || null,
         airDate: dateOrNull(e.air_date),
         runtime: e.runtime ?? null,
+        voteAverage: e.vote_average ?? null,
+        voteCount: e.vote_count ?? null,
       })),
     )
     .onConflictDoUpdate({
       target: [schema.episodes.seasonId, schema.episodes.episodeNumber],
-      set: { name: sql`excluded.name`, airDate: sql`excluded.air_date`, runtime: sql`excluded.runtime` },
+      set: {
+        name: sql`excluded.name`,
+        airDate: sql`excluded.air_date`,
+        runtime: sql`excluded.runtime`,
+        voteAverage: sql`excluded.vote_average`,
+        voteCount: sql`excluded.vote_count`,
+      },
     });
-  return read();
+  await db.update(schema.seasons).set({ episodesFetchedAt: new Date() }).where(eq(schema.seasons.id, season.id));
+  return true;
 }
 
 export async function getGenreNames(ids: number[]) {

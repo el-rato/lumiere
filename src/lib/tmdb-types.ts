@@ -35,7 +35,14 @@ export type TmdbTvSeasonSummary = {
 /** /tv/{id}/season/{n}: only the fields we save. */
 export type TmdbTvSeasonDetails = {
   season_number: number;
-  episodes: { episode_number: number; name: string | null; air_date: string | null; runtime: number | null }[];
+  episodes: {
+    episode_number: number;
+    name: string | null;
+    air_date: string | null;
+    runtime: number | null;
+    vote_average?: number;
+    vote_count?: number;
+  }[];
 };
 
 export type TmdbTvDetails = {
