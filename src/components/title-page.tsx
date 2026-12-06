@@ -7,14 +7,15 @@ import { getEntry, getWatchlists } from "@/lib/list/queries";
 import { totalEpisodes } from "@/lib/list/progress";
 import { getTitleExtras, type TitleExtras } from "@/lib/tmdb-browse";
 import { tmdbImage } from "@/lib/tmdb-image";
-import { fallbackDescription, languageName } from "@/lib/titles/describe";
+import { fallbackDescription, formatLongDate, languageName } from "@/lib/titles/describe";
+import { isUnreleased } from "@/lib/titles/release";
 import { watchLink } from "@/lib/watch-links";
 import type { ExtRating } from "@/lib/titles/ext-rating";
 import { getGenreNames, getOrImportTitle, getSeasons, refreshIfStale } from "@/lib/titles/import";
 import { ratingsLookupStarts, refreshRatingsIfStale } from "@/lib/titles/ratings";
 import { SeasonList } from "./list/season-list";
 import { TitleActions } from "./list/title-actions";
-import { PosterGrid, PosterGridSkeleton, posterTransitionName } from "./poster-card";
+import { PosterGrid, PosterGridSkeleton, posterTransitionName, UnreleasedTag } from "./poster-card";
 import { RefreshOnce } from "./refresh-once";
 import { ReviewsPanel } from "./reviews";
 import { ScoreChips } from "./score-chips";
@@ -68,8 +69,15 @@ export async function TitlePage({ mediaType, tmdbId }: { mediaType: "movie" | "t
   const scoreTitle = { mediaType, tmdbId, name: title.name, imdbId: title.imdbId, extRatings: title.extRatings };
   // Outside scores are already saved on the title; TMDB's own arrives with the extras.
   // No scores yet: the lookup runs after this response, so ask for the page again once it's had time.
-  const refreshForScores = !title.extRatings?.length && ratingsLookupStarts(title);
-  const scores = (
+  // Not out yet: early scores are hype, not reviews, so show when it's out instead.
+  const unreleased = isUnreleased(title);
+  const refreshForScores = !unreleased && !title.extRatings?.length && ratingsLookupStarts(title);
+  const scores = unreleased ? (
+    <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <UnreleasedTag />
+      {title.releaseDate && <span>{mediaType === "movie" ? "Out" : "Starts"} {formatLongDate(title.releaseDate)}</span>}
+    </p>
+  ) : (
     <Suspense fallback={<ScoreChips title={scoreTitle} ratings={title.extRatings} />}>
       <Scores extras={extras} title={scoreTitle} />
     </Suspense>
