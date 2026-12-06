@@ -529,16 +529,21 @@ class Pick {
   Pick(Json j)
       : card = TitleCard.fromJson(j),
         titleId = _int(j['titleId']) ?? 0,
-        reason = _str(j['reason']) ?? '';
+        reason = _str(j['reason']) ?? '',
+        fresh = j['fresh'] != false;
   final TitleCard card;
   final int titleId;
   final String reason;
+
+  /// False for a saved title in What to watch tonight (it gets no feedback button).
+  final bool fresh;
 }
 
 class Picks {
   Picks(Json j)
       : forYou = _list(j['forYou']).map(Pick.new).toList(),
         tonight = _list(j['tonight']).map(Pick.new).toList(),
+        watchTonight = _list(j['watchTonight']).map(Pick.new).toList(),
         because = _list(j['because'])
             .map((b) => (
                   seed: TitleCard.fromJson(Json.from((b['seed'] as Map?) ?? const {})),
@@ -547,6 +552,9 @@ class Picks {
             .toList(),
         needsRatings = j['needsRatings'] == true;
   final List<Pick> forYou, tonight;
+
+  /// What to watch tonight: new picks with saved titles mixed in. Empty from older servers.
+  final List<Pick> watchTonight;
   final List<({TitleCard seed, List<Pick> items})> because;
   final bool needsRatings;
 }

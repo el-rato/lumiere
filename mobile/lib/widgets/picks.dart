@@ -10,7 +10,8 @@ import 'actions.dart';
 import 'common.dart';
 import 'poster.dart';
 
-/// Home's personal rows (signed in only): What to watch tonight, For you, Because you liked X.
+/// Home's personal rows (signed in only): What to watch tonight (new picks mixed with Plan to Watch
+/// and watchlists) and Because you liked X.
 /// Loaded on their own after the rest of Home, since working them out can take a moment.
 class PicksSection extends StatefulWidget {
   const PicksSection({super.key});
@@ -57,8 +58,12 @@ class _PicksSectionState extends State<PicksSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (picks.tonight.isNotEmpty) PickRail(title: 'What to watch tonight', picks: picks.tonight, feedback: false),
-        PickRail(title: 'For you', picks: picks.forYou),
+        if (picks.watchTonight.isNotEmpty)
+          PickRail(title: 'What to watch tonight', picks: picks.watchTonight)
+        else ...[
+          if (picks.tonight.isNotEmpty) PickRail(title: 'What to watch tonight', picks: picks.tonight, feedback: false),
+          PickRail(title: 'For you', picks: picks.forYou),
+        ],
         for (final b in picks.because)
           PickRail(title: 'Because you liked ${b.seed.name}', picks: b.items, showReason: false, onTitle: () => context.push(b.seed.path)),
       ],
@@ -76,7 +81,7 @@ class _PicksLoading extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('For you', style: Theme.of(context).textTheme.titleLarge),
+          Text('What to watch tonight', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           Text('Picking titles for you…', style: TextStyle(color: context.palette.muted)),
         ],
@@ -171,7 +176,7 @@ class PickRail extends StatelessWidget {
                               )
                             : const SizedBox.shrink(),
                       ),
-                      if (feedback)
+                      if (feedback && pick.fresh)
                         SizedBox(
                           width: 32,
                           height: 32,
