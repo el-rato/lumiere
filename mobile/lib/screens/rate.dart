@@ -49,12 +49,16 @@ class _RateViewState extends State<_RateView> {
     final id = t.titleId;
     if (id == null) return;
     final score = await pickScore(context, current: _scores[id]);
-    if (score == null || score == 0) return;
+    if (score == null || score == 0 || !mounted) return;
+    // Show it at once and save in the background, so rating the next one never waits.
+    final before = _scores[id];
+    setState(() => _scores[id] = score);
     try {
       await api.setScore(id, score);
-      setState(() => _scores[id] = score);
     } on ApiException catch (e) {
-      showMessage(e.message);
+      if (!mounted) return;
+      setState(() => before == null ? _scores.remove(id) : _scores[id] = before);
+      showMessage("Couldn't save your score for ${t.name}. ${e.message}");
     }
   }
 
