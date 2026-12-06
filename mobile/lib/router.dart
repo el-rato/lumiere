@@ -6,6 +6,7 @@ import 'screens/home.dart';
 import 'screens/my_list.dart';
 import 'screens/profile.dart';
 import 'screens/rankings.dart';
+import 'screens/rate.dart';
 import 'screens/search.dart';
 import 'screens/settings.dart';
 import 'screens/shell.dart';
@@ -74,6 +75,7 @@ final router = GoRouter(
       builder: (_, s) => SignInScreen(reason: s.extra is String ? s.extra as String : null),
     ),
     GoRoute(path: '/welcome', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const WelcomeScreen()),
+    GoRoute(path: '/rate', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const RateScreen()),
   ],
   errorBuilder: (context, state) => Scaffold(
     appBar: AppBar(),
@@ -83,7 +85,9 @@ final router = GoRouter(
 
 /// Opens the app screen for a website address (e.g. a shared link to /movie/550).
 void openSitePath(String path) {
-  if (RegExp(r'^/(movie|tv)/\d+$|^/u/[A-Za-z0-9_]{3,20}$|^/(settings|me)$').hasMatch(path)) {
+  if (path == '/welcome/rate') {
+    router.push('/rate');
+  } else if (RegExp(r'^/(movie|tv)/\d+$|^/u/[A-Za-z0-9_]{3,20}$|^/(settings|me)$').hasMatch(path)) {
     router.push(path);
   } else if (RegExp(r'^/(discover|search|rankings|my-list)$').hasMatch(path)) {
     router.go(path);

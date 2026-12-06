@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         <ul>
           <li>We only collect what the site needs to keep your list and profile.</li>
           <li>We don’t sell your information, and we don’t show ads or use ad trackers.</li>
-          <li>You can make your profile private, and you can ask us to delete everything at any time.</li>
+          <li>You can make your profile private, download your data, and delete your account yourself at any time.</li>
         </ul>
       </LegalSection>
 
@@ -37,7 +37,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>What you add yourself:</strong> your username, profile picture, banner and bio; the titles on your list
-          with their status, scores, episode progress and watchlists; and your settings (profile visibility and the country
+          with their status, scores, episode progress, favorites, private notes and watchlists; reviews you post; your
+          answers to suggestions (“Not interested”, “Already seen”, “More like this”); and your settings (profile visibility and the country
           used for “where to watch”).
         </p>
         <p>
@@ -49,6 +50,10 @@ export default function PrivacyPage() {
       <LegalSection title="How we use it">
         <ul>
           <li>To run your account: save your list, show your profile and keep you signed in.</li>
+          <li>
+            To suggest titles you might like, worked out on our own servers from your list, scores and answers to
+            suggestions. Nothing is sent to an outside company for this.
+          </li>
           <li>To send sign-in links and messages about your account, such as an email change. No newsletters or marketing.</li>
           <li>
             To build site-wide numbers, like our rankings, from everyone’s scores combined. These never show who gave which
@@ -60,10 +65,11 @@ export default function PrivacyPage() {
 
       <LegalSection title="Who can see your information">
         <p>
-          With a <strong>public</strong> profile, anyone can see your username, picture, banner, bio, list and scores. With
-          your profile set to <strong>only me</strong> (in{" "}
-          <Link href="/settings">Settings</Link>), others see only your username and picture. Your email address is never shown
-          to other people.
+          With a <strong>public</strong> profile, anyone can see your username, picture, banner, bio, list, scores, favorites
+          and profile stats, and your reviews appear on title pages under your username. With your profile set to{" "}
+          <strong>only me</strong> (in <Link href="/settings">Settings</Link>), others see only your username and picture,
+          and your reviews are hidden from everyone but you. Your notes on titles, your suggestions and your email address are
+          never shown to other people. How many people have a title on their list is shown as a total, without names.
         </p>
       </LegalSection>
 
@@ -100,9 +106,11 @@ export default function PrivacyPage() {
 
       <LegalSection title="Keeping and deleting your information">
         <p>
-          We keep your account and list until you delete them. Email <ContactLink /> from the address you sign in with to get
-          a copy of your data or to have your account deleted. Deleting your account removes your profile, list, scores,
-          watchlists and pictures for good. Buttons to do both yourself in Settings are on the way.
+          We keep your account and list until you delete them. In <Link href="/settings#account">Settings</Link>, under
+          Account, you can download a copy of everything we keep about you (a JSON file) and delete your account. Deleting
+          your account removes your profile, list, scores, notes, reviews, watchlists and pictures straight away and for good;
+          it can’t be undone. Short-term technical logs and backups at our providers expire on their own within a few weeks.
+          You can also email <ContactLink /> from the address you sign in with and we’ll do it for you.
         </p>
       </LegalSection>
 

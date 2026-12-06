@@ -10,5 +10,7 @@ export async function setUsername(_prev: UsernameState, formData: FormData): Pro
   const user = await requireUser();
   const result = await settings.setUsername(user.id, formData.get("username"));
   if (result.error) return { error: result.error };
-  redirect(safeNextPath(formData.get("next")?.toString()));
+  // Signing up from the home page: rate a few titles first, so Home has picks. Anywhere else: carry on there.
+  const next = safeNextPath(formData.get("next")?.toString());
+  redirect(next === "/" ? "/welcome/rate" : next);
 }

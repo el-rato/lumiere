@@ -61,16 +61,26 @@ const scoreLabels = {
 };
 
 class EntrySummary {
-  const EntrySummary({required this.status, this.score, this.episodesWatched = 0});
+  const EntrySummary({required this.status, this.score, this.episodesWatched = 0, this.favorite = false, this.notes});
   final ListStatus status;
   final int? score;
   final int episodesWatched;
+  final bool favorite;
+
+  /// Private notes; only sent for the viewer's own entry on a title page.
+  final String? notes;
 
   static EntrySummary? fromJson(Object? j) {
     if (j is! Map) return null;
     final status = ListStatus.parse(j['status']);
     if (status == null) return null;
-    return EntrySummary(status: status, score: _int(j['score']), episodesWatched: _int(j['episodesWatched']) ?? 0);
+    return EntrySummary(
+      status: status,
+      score: _int(j['score']),
+      episodesWatched: _int(j['episodesWatched']) ?? 0,
+      favorite: j['favorite'] == true,
+      notes: _str(j['notes']),
+    );
   }
 }
 
@@ -275,6 +285,8 @@ class TitleDetail {
             .toList(),
         similar = TitleCard.list(j['similar']),
         entry = EntrySummary.fromJson(j['entry']),
+        breakdown = j['breakdown'] is Map ? StatusBreakdown(Json.from(j['breakdown'] as Map)) : null,
+        reviews = _list(j['reviews']).map(Review.new).toList(),
         watchlists = Watchlist.list(j['watchlists']);
 
   final Json j;
@@ -308,6 +320,8 @@ class TitleDetail {
   final List<Season> seasons;
   final List<TitleCard> similar;
   final EntrySummary? entry;
+  final StatusBreakdown? breakdown;
+  final List<Review> reviews;
   final List<Watchlist> watchlists;
 
   bool get hasProviders => stream.isNotEmpty || rent.isNotEmpty || buy.isNotEmpty;
@@ -403,7 +417,10 @@ class UserProfile {
         isPrivate = j['isPrivate'] == true,
         stats = j['stats'] is Map ? ProfileStats(Json.from(j['stats'] as Map)) : null,
         recent = TitleCard.list(j['recent']),
-        backdropPath = _str(j['backdropPath']);
+        backdropPath = _str(j['backdropPath']),
+        favorites = TitleCard.list(j['favorites']),
+        scoreSpread = j['scoreSpread'] is List ? intList(j['scoreSpread']) : const [],
+        topGenres = _list(j['topGenres']).map((g) => (name: _str(g['name']) ?? '', count: _int(g['count']) ?? 0)).toList();
 
   final String username;
   final String? avatarUrl;
@@ -417,6 +434,11 @@ class UserProfile {
   final ProfileStats? stats;
   final List<TitleCard> recent;
   final String? backdropPath;
+  final List<TitleCard> favorites;
+
+  /// Titles given each score; index 0 is score 1. Empty for private profiles.
+  final List<int> scoreSpread;
+  final List<({String name, int count})> topGenres;
 }
 
 class RankedItem {
@@ -463,3 +485,68 @@ List<int> intList(Object? v) => v is List ? v.map(_int).whereType<int>().toList(
 
 List<Option> sortOptions(Object? v) =>
     _list(v).map((s) => Option(_str(s['value']) ?? '', _str(s['label']) ?? '')).toList();
+
+/// How many people have a title on their list, by status.
+class StatusBreakdown {
+  StatusBreakdown(Json j)
+      : counts = {for (final s in ListStatus.values) s: _int(j[s.api]) ?? 0},
+        total = _int(j['total']) ?? 0,
+        scored = _int(j['scored']) ?? 0,
+        meanScore = _double(j['meanScore']);
+  final Map<ListStatus, int> counts;
+  final int total, scored;
+  final double? meanScore;
+}
+
+class Review {
+  Review(Json j)
+      : id = _int(j['id']) ?? 0,
+        body = _str(j['body']) ?? '',
+        createdAt = DateTime.tryParse(_str(j['createdAt']) ?? ''),
+        edited = j['edited'] == true,
+        username = _str((j['author'] as Map?)?['username']) ?? '',
+        avatarUrl = _str((j['author'] as Map?)?['avatarUrl']),
+        score = _int(j['score']),
+        status = ListStatus.parse(j['status']),
+        helpfulCount = _int(j['helpfulCount']) ?? 0,
+        votedHelpful = j['votedHelpful'] == true,
+        mine = j['mine'] == true;
+  final int id;
+  final String body;
+  final DateTime? createdAt;
+  final bool edited;
+  final String username;
+  final String? avatarUrl;
+  final int? score;
+  final ListStatus? status;
+  final int helpfulCount;
+  final bool votedHelpful;
+  final bool mine;
+}
+
+/// A personal pick with its one-line reason.
+class Pick {
+  Pick(Json j)
+      : card = TitleCard.fromJson(j),
+        titleId = _int(j['titleId']) ?? 0,
+        reason = _str(j['reason']) ?? '';
+  final TitleCard card;
+  final int titleId;
+  final String reason;
+}
+
+class Picks {
+  Picks(Json j)
+      : forYou = _list(j['forYou']).map(Pick.new).toList(),
+        tonight = _list(j['tonight']).map(Pick.new).toList(),
+        because = _list(j['because'])
+            .map((b) => (
+                  seed: TitleCard.fromJson(Json.from((b['seed'] as Map?) ?? const {})),
+                  items: _list(b['items']).map(Pick.new).toList(),
+                ))
+            .toList(),
+        needsRatings = j['needsRatings'] == true;
+  final List<Pick> forYou, tonight;
+  final List<({TitleCard seed, List<Pick> items})> because;
+  final bool needsRatings;
+}

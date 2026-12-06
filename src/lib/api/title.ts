@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db, schema } from "@/db";
 import { getEntry, getWatchlists } from "@/lib/list/queries";
+import { getReviews, getStatusBreakdown } from "@/lib/reviews";
 import { totalEpisodes } from "@/lib/list/progress";
 import { getTitleExtras } from "@/lib/tmdb-browse";
 import { fallbackDescription, languageName } from "@/lib/titles/describe";
@@ -39,7 +40,7 @@ export async function titleDetail(mediaType: "movie" | "tv", tmdbId: number, use
   const extrasRequest = getTitleExtras(mediaType, tmdbId, region).catch(() => null);
   after(() => extrasRequest); // Keep the function alive until it lands in the cache.
 
-  const [genres, seasons, entry, watchlists, extras, stats] = await Promise.all([
+  const [genres, seasons, entry, watchlists, extras, stats, breakdown, reviews] = await Promise.all([
     getGenreNames(title.genreIds),
     mediaType === "tv" ? getSeasons(title.id) : Promise.resolve([]),
     userId ? getEntry(userId, title.id) : Promise.resolve(null),
@@ -52,6 +53,8 @@ export async function titleDetail(mediaType: "movie" | "tv", tmdbId: number, use
       .limit(1)
       .then((r) => r[0] ?? null)
       .catch(() => null),
+    getStatusBreakdown(title.id),
+    getReviews(title.id, userId),
   ]);
 
   const providers = extras?.providers;
@@ -111,6 +114,9 @@ export async function titleDetail(mediaType: "movie" | "tv", tmdbId: number, use
     cast: extras?.cast ?? [],
     similar: await withEntries(userId, extras?.similar ?? []),
     entry,
+    /** How many people have it on their list, by status (added in app 2.2). */
+    breakdown,
+    reviews,
     watchlists: watchlists.map((w) => ({ id: w.id, name: w.name, itemCount: w.itemCount, containsTitle: w.containsTitle })),
   };
 }

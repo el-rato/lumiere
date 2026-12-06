@@ -26,12 +26,16 @@ export default function TermsPage() {
 
       <LegalSection title="Your content">
         <p>
-          Your username, picture, banner, bio, list and scores are yours. By adding them, you let us store and show them on
+          Your username, picture, banner, bio, list, scores, notes and reviews are yours. By adding them, you let us store and show them on
           Lumiere, following the visibility you choose in Settings, and include your scores, without your name, in site-wide
           numbers like our rankings. That permission ends when you delete the content or your account, apart from those
           anonymous totals.
         </p>
         <p>Only upload pictures and text you have the right to use.</p>
+        <p>
+          Reviews are public under your username (unless your profile is private). Keep them about the title, and warn before
+          spoilers. Moderators may remove reviews that break the rules below.
+        </p>
       </LegalSection>
 
       <LegalSection title="What’s not allowed">
@@ -71,7 +75,7 @@ export default function TermsPage() {
 
       <LegalSection title="Leaving">
         <p>
-          You can stop using Lumiere and ask us to delete your account at any time (see the{" "}
+          You can stop using Lumiere and delete your account at any time in Settings, or ask us to (see the{" "}
           <Link href="/privacy">privacy policy</Link>). We may close accounts that seriously or repeatedly break these
           terms.
         </p>

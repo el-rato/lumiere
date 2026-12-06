@@ -15,6 +15,8 @@ const ACTIONS: Record<string, (userId: string, b: Record<string, unknown>) => Pr
   "episode-watched": (u, b) => list.setEpisodeWatched(u, b.titleId, b.season, b.episode, b.watched),
   "season-watched": (u, b) => list.markSeasonWatched(u, b.titleId, b.season),
   remove: (u, b) => list.removeFromList(u, b.titleId),
+  notes: (u, b) => list.setNotes(u, b.titleId, b.notes),
+  favorite: (u, b) => list.setFavorite(u, b.titleId, b.favorite),
 };
 
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/v1/list/[action]">) {

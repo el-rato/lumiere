@@ -5,6 +5,7 @@ import { importLists, refreshAiring, refreshStale } from "@/lib/titles/import";
 import { revalidateTag } from "next/cache";
 import { rebuildRankings, RANKINGS_TAG, seedRankingCandidates } from "@/lib/titles/rankings";
 import { refreshRatings } from "@/lib/titles/ratings";
+import { buildFeatureVectors } from "@/lib/recs/features";
 
 /**
  * Jobs that need TMDB, triggered by Supabase pg_cron through pg_net:
@@ -27,6 +28,8 @@ const JOBS: Record<string, () => Promise<unknown>> = {
   "refresh-ratings": () => refreshRatings(),
   /** Most-voted TMDB movies and shows as ranking candidates (~225 TMDB requests). Weekly. */
   "seed-rankings": () => seedRankingCandidates(),
+  /** Recommendation vectors for every title, with fresh rarity weights (pure database work). Nightly. */
+  "build-features": () => buildFeatureVectors(),
   /** Recompute ranking scores (pure SQL; pg_cron can also call public.rebuild_title_stats() directly). Nightly. */
   "rebuild-rankings": async () => {
     const result = await rebuildRankings();

@@ -10,6 +10,9 @@ export type EntrySummary = {
   status: ListStatus;
   score: number | null;
   episodesWatched: number;
+  favorite: boolean;
+  /** Private: only ever sent to the entry's owner. */
+  notes: string | null;
 };
 
 export async function getEntry(userId: string, titleId: number): Promise<EntrySummary | null> {
@@ -19,6 +22,8 @@ export async function getEntry(userId: string, titleId: number): Promise<EntrySu
       status: schema.listEntries.status,
       score: schema.listEntries.score,
       episodesWatched: schema.listEntries.episodesWatched,
+      favorite: schema.listEntries.favorite,
+      notes: schema.listEntries.notes,
     })
     .from(schema.listEntries)
     .where(and(eq(schema.listEntries.userId, userId), eq(schema.listEntries.titleId, titleId)))
@@ -219,4 +224,54 @@ export async function getEntriesForTmdb(userId: string, items: { mediaType: "mov
     );
   for (const r of rows) map.set(`${r.mediaType}:${r.tmdbId}`, { status: r.status, score: r.score });
   return map;
+}
+
+/** The user's (up to 5) favorites, oldest pick first. */
+export async function getFavorites(userId: string) {
+  await io();
+  return db
+    .select({
+      titleId: schema.titles.id,
+      mediaType: schema.titles.mediaType,
+      tmdbId: schema.titles.tmdbId,
+      name: schema.titles.name,
+      year: schema.titles.year,
+      posterPath: schema.titles.posterPath,
+      score: schema.listEntries.score,
+    })
+    .from(schema.listEntries)
+    .innerJoin(schema.titles, eq(schema.titles.id, schema.listEntries.titleId))
+    .where(and(eq(schema.listEntries.userId, userId), eq(schema.listEntries.favorite, true)))
+    .orderBy(asc(schema.listEntries.createdAt))
+    .limit(5);
+}
+
+/** How many titles the user gave each score, 1 to 10 (index 0 = score 1). */
+export async function getScoreSpread(userId: string) {
+  await io();
+  const rows = await db
+    .select({ score: schema.listEntries.score, n: count() })
+    .from(schema.listEntries)
+    .where(and(eq(schema.listEntries.userId, userId), sql`${schema.listEntries.score} is not null`))
+    .groupBy(schema.listEntries.score);
+  const spread = Array.from({ length: 10 }, () => 0);
+  for (const r of rows) if (r.score) spread[r.score - 1] = r.n;
+  return spread;
+}
+
+/** Genres the user watches most (anything started: not Plan to Watch), with how many titles each. */
+export async function getTopGenres(userId: string, limit = 5) {
+  await io();
+  const rows = await db.execute<{ id: number; name: string; n: number }>(sql`
+    select g.id, g.name, count(*)::int as n
+    from ${schema.listEntries} e
+    join ${schema.titles} t on t.id = e.title_id
+    cross join lateral unnest(t.genre_ids) as gid
+    join ${schema.genres} g on g.id = gid
+    where e.user_id = ${userId} and e.status <> 'plan_to_watch'
+    group by g.id, g.name
+    order by n desc, g.name
+    limit ${limit}
+  `);
+  return rows.map((r) => ({ id: Number(r.id), name: r.name, count: Number(r.n) }));
 }

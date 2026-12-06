@@ -56,6 +56,7 @@ select cron.schedule('refresh-stale', '30 4 * * *', $$ select net.http_post(url 
 select cron.schedule('refresh-ratings', '15 * * * *', $$ select net.http_post(url := 'https://YOUR-DOMAIN/api/cron/refresh-ratings', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))) $$);
 select cron.schedule('seed-rankings', '0 3 * * 0', $$ select net.http_post(url := 'https://YOUR-DOMAIN/api/cron/seed-rankings', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')), timeout_milliseconds := 300000) $$);
 select cron.schedule('rebuild-rankings', '45 5 * * *', $$ select public.rebuild_title_stats() $$);
+select cron.schedule('build-features', '15 6 * * *', $$ select net.http_post(url := 'https://YOUR-DOMAIN/api/cron/build-features', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')), timeout_milliseconds := 300000) $$);
 ```
 
 ## Commands

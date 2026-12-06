@@ -120,7 +120,8 @@ class AppSession extends ChangeNotifier {
       return;
     }
     // The sign-in screen closes itself (it listens to this session); welcome is a top-level page.
-    if (here == '/welcome') router.go('/');
+    // A brand-new account goes on to rate a few titles, unless it was signing in to save something.
+    if (here == '/welcome') router.go(_pending == null ? '/rate' : '/');
     final pending = _pending;
     _pending = null;
     if (pending != null) {
