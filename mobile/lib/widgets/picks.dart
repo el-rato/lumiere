@@ -102,9 +102,20 @@ class _RateCard extends StatelessWidget {
           children: [
             Text('Get picks made for you', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text("Rate a few movies and shows you've seen. It takes a minute.", style: TextStyle(color: p.muted)),
+            Text(
+              "Score a few movies and shows you've watched and liked. Pick from our quick list, or search for your own "
+              "favorites and score them on their page. Picks show up here as soon as you've liked one.",
+              style: TextStyle(color: p.muted, height: 1.4),
+            ),
             const SizedBox(height: 14),
-            FilledButton(onPressed: () => context.push('/rate'), child: const Text('Rate a few titles')),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(onPressed: () => context.push('/rate'), child: const Text('Rate a few titles')),
+                OutlinedButton(onPressed: () => context.go('/search'), child: const Text('Search')),
+              ],
+            ),
           ],
         ),
       ),

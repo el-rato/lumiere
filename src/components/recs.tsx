@@ -18,17 +18,28 @@ export async function PicksSection({ Section }: { Section: (p: { title: string; 
 
   if (recs.needsRatings) {
     return (
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-5">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-5">
+        <div className="flex min-w-[16rem] flex-1 flex-col gap-0.5">
           <p className="font-bold">Get picks made for you</p>
-          <p className="text-sm text-muted">Rate a few movies and shows you&apos;ve seen. It takes a minute.</p>
+          <p className="text-sm text-muted">
+            Score a few movies and shows you&apos;ve watched and liked. Pick from our quick list, or search for your own
+            favorites and score them on their page. Picks show up here as soon as you&apos;ve liked one.
+          </p>
         </div>
-        <Link
-          href="/welcome/rate"
-          className="flex min-h-11 items-center rounded-xl bg-accent px-5 font-bold text-accent-ink transition active:scale-95"
-        >
-          Rate a few titles
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/welcome/rate"
+            className="flex min-h-11 items-center rounded-xl bg-accent px-5 font-bold text-accent-ink transition active:scale-95"
+          >
+            Rate a few titles
+          </Link>
+          <Link
+            href="/search"
+            className="flex min-h-11 items-center rounded-xl border border-line px-5 font-bold transition hover:bg-surface-2 active:scale-95"
+          >
+            Search
+          </Link>
+        </div>
       </div>
     );
   }
