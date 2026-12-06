@@ -666,6 +666,16 @@ class _SeasonTileState extends State<_SeasonTile> {
                   ].join(' · '),
                   style: TextStyle(color: p.muted, fontSize: 12),
                 ),
+                secondary: e.rating != null && e.aired
+                    ? Semantics(
+                        label: 'Rated ${e.rating!.toStringAsFixed(1)} out of 10 on TMDB',
+                        excludeSemantics: true,
+                        child: Text(
+                          '★ ${e.rating!.toStringAsFixed(1)}',
+                          style: TextStyle(color: p.muted, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),
+                        ),
+                      )
+                    : null,
                 onChanged: (v) => listAction(
                   todo: '${v == true ? 'tick' : 'untick'} S${s.seasonNumber} E${e.episodeNumber} of ${d.name}',
                   done: v == true ? 'Watched up to S${s.seasonNumber} E${e.episodeNumber}' : 'Moved your progress back',
