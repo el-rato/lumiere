@@ -42,7 +42,7 @@ export function Tabs({ label, tabs, className = "" }: { label: string; tabs: Tab
 
   return (
     <div className={`flex flex-col gap-6 ${className}`}>
-      <div className="sticky top-[65px] z-20 -mx-4 border-b border-line bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-[65px] z-20 -mx-4 border-b border-line glass px-4 sm:-mx-6 sm:px-6">
         <div
           ref={listRef}
           role="tablist"

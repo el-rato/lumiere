@@ -176,7 +176,7 @@ export function Dropdown<V extends string | number>({
         }}
         className={
           trigger?.className ??
-          `flex items-center gap-1.5 border bg-surface text-sm transition-colors hover:border-muted disabled:opacity-60 ${
+          `flex items-center gap-1.5 border glass text-sm transition-colors hover:border-muted disabled:opacity-60 ${
             size === "sm" ? "min-h-9 rounded-lg pr-2 pl-3" : "min-h-11 rounded-xl pr-3 pl-3.5"
           } ${highlight || open ? "border-accent" : "border-line"}`
         }
@@ -212,7 +212,7 @@ export function Dropdown<V extends string | number>({
             aria-activedescendant={`${id}-opt-${active}`}
             onKeyDown={onListKey}
             style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, opacity: pos ? 1 : 0 }}
-            className={`fixed z-[60] grid max-h-[min(24rem,60vh)] ${grid} ${width} gap-0.5 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl shadow-black/40 outline-none`}
+            className={`fixed z-[60] grid max-h-[min(24rem,60vh)] ${grid} ${width} gap-0.5 overflow-y-auto rounded-xl border border-line glass p-1 shadow-xl shadow-black/40 outline-none`}
           >
             {options.map((o, i) => {
               const selected = i === found;

@@ -303,7 +303,7 @@ class LargeTitleBar extends StatelessWidget {
     return SliverAppBar(
       pinned: true,
       expandedHeight: kToolbarHeight + _bigHeight,
-      backgroundColor: p.bg,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       leading: const ProfileButton(),
       actions: actions,
@@ -313,6 +313,7 @@ class LargeTitleBar extends StatelessWidget {
           final t = ((box.maxHeight - top - kToolbarHeight) / _bigHeight).clamp(0.0, 1.0);
           return Stack(
             children: [
+              Positioned.fill(child: Glass(border: Border(bottom: BorderSide(color: p.line)), child: const SizedBox.expand())),
               Positioned(
                 left: 72,
                 right: 72,

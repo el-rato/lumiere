@@ -61,7 +61,7 @@ export function ResumePendingAction() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex justify-center px-4 md:bottom-6">
       {notice && (
-        <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm shadow-xl shadow-black/40">
+        <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border border-line glass px-4 py-3 text-sm shadow-xl shadow-black/40">
           <span className={notice.ok ? "text-accent" : "text-muted"} aria-hidden="true">
             {notice.ok ? "✓" : "!"}
           </span>

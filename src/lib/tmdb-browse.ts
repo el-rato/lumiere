@@ -1,5 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import type { DiscoverTheme, ThemeQuery } from "@/lib/discover-themes";
+import { seededRandom, shuffle } from "@/lib/seeded";
 import { tmdbFetch, type MediaType } from "@/lib/tmdb";
 import type { TmdbGenre, TmdbPage } from "@/lib/tmdb-types";
 
@@ -23,9 +25,11 @@ export type BrowseItem = {
   releaseDate: string | null;
   voteAverage: number;
   voteCount: number;
+  genreIds: number[];
 };
 
 type RawItem = {
+  genre_ids?: number[];
   id: number;
   media_type?: string;
   title?: string;
@@ -58,6 +62,7 @@ function toItem(r: RawItem, fallbackType?: MediaType): BrowseItem | null {
     releaseDate: date || null,
     voteAverage: r.vote_average ?? 0,
     voteCount: r.vote_count ?? 0,
+    genreIds: r.genre_ids ?? [],
   };
 }
 
@@ -166,23 +171,52 @@ async function dailyDiscoverPool(f: Omit<DiscoverQuery, "sort">, day: string) {
   return { items: pool, totalPages: Math.min(first.total_pages, 500) };
 }
 
-/** Small deterministic PRNG (mulberry32) seeded from a string, so a day's order is the same for everyone. */
-function seededRandom(seed: string) {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+/** Pages of popular titles per media type that a theme draws its featured picks from. */
+const THEME_POOL_PAGES = 3;
+
+/** A theme's query (from the discover_themes table) as TMDB discover parameters. Only released titles. */
+function themeParams(q: ThemeQuery, mediaType: MediaType, day: string) {
+  const date = mediaType === "movie" ? "primary_release_date" : "first_air_date";
+  return {
+    include_adult: "false",
+    sort_by: "popularity.desc",
+    "vote_count.gte": 200,
+    with_genres: q.genres?.join("|"),
+    without_genres: q.withoutGenres?.join(","),
+    with_keywords: q.keywords?.join("|"),
+    with_original_language: q.language,
+    "vote_average.gte": q.minScore,
+    "with_runtime.lte": q.maxRuntime,
+    [`${date}.gte`]: q.fromYear === undefined ? undefined : `${q.fromYear}-01-01`,
+    [`${date}.lte`]: q.toYear === undefined ? day : `${q.toYear}-12-31`,
   };
 }
 
-function shuffle<T>(arr: T[], rand: () => number) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
+/**
+ * Discover's featured carousel for one theme (src/lib/discover-themes.ts): well-known
+ * movies and shows matching its query, with a backdrop and a description, shuffled
+ * into a new order each day (UTC) and the same for everyone that day. The theme is
+ * part of the cache key, so editing it in the database changes its titles.
+ */
+export async function getThemeTitles(theme: DiscoverTheme, day: string): Promise<BrowseItem[]> {
+  "use cache";
+  cacheLife("days");
+  const sources = (["movie", "tv"] as const).flatMap((mediaType) => {
+    const q = theme[mediaType];
+    if (q === null) return [];
+    return Array.from({ length: THEME_POOL_PAGES }, (_, i) =>
+      tmdbFetch<TmdbPage<RawItem>>(`/discover/${mediaType}`, { ...themeParams(q, mediaType, day), page: i + 1 })
+        .then((res) => items(res.results, mediaType))
+        .catch(() => []),
+    );
+  });
+  const seen = new Set<string>();
+  const pool = (await Promise.all(sources))
+    .flat()
+    .filter((it) => it.backdropPath !== null && it.posterPath !== null && it.overview !== "")
+    .filter((it) => !seen.has(`${it.mediaType}:${it.tmdbId}`) && seen.add(`${it.mediaType}:${it.tmdbId}`));
+  shuffle(pool, seededRandom(`${day}:theme:${theme.slug}`));
+  return pool.slice(0, 20);
 }
 
 export type RankingList = "top_movies" | "top_tv" | "popular" | "airing";

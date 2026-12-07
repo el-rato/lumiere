@@ -39,7 +39,7 @@ export async function UserMenu() {
       <div
         id="user-menu"
         popover="auto"
-        className="fixed inset-auto top-16 right-4 m-0 w-56 rounded-2xl border border-line bg-surface p-1.5 text-text shadow-2xl"
+        className="fixed inset-auto top-16 right-4 m-0 w-56 rounded-2xl border border-line glass p-1.5 text-text shadow-2xl"
         style={
           {
             positionAnchor: "--user-menu",

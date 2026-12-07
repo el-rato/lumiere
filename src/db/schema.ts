@@ -470,3 +470,21 @@ export const userServices = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.providerId, t.region] })],
 ).enableRLS();
+
+/**
+ * Discover's themes (website only): named moods such as "Adrenaline" or "Heists and cons".
+ * Edited here, not in code: add a row, change its query or set `active` to false, and the site
+ * picks it up within the hour. `movie` / `tv` hold a TMDB discover query (see src/lib/discover-themes.ts
+ * for the shape, checked on read); null means the theme has no titles of that type.
+ */
+export const discoverThemes = pgTable("discover_themes", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  blurb: text("blurb").notNull(),
+  movie: jsonb("movie"),
+  tv: jsonb("tv"),
+  /** Months (1–12) the theme shows in, for seasonal themes; null shows it all year. */
+  months: smallint("months").array(),
+  active: boolean("active").notNull().default(true),
+  updatedAt: updatedAt(),
+}).enableRLS();

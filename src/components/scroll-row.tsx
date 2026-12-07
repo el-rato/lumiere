@@ -27,7 +27,7 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
   };
 
   const arrow =
-    "absolute top-[30%] z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface/95 text-text shadow-lg transition-opacity hover:bg-surface-2 md:grid";
+    "absolute top-[30%] z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line glass text-text shadow-lg transition-opacity hover:bg-surface-2 md:grid";
 
   return (
     <div className="group/row relative">

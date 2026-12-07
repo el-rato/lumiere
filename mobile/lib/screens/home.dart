@@ -95,20 +95,20 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          // The top bar floats over the banner and turns solid as the page scrolls under it.
+          // The top bar floats over the banner and turns to glass as the page scrolls under it.
           ValueListenableBuilder<double>(
             valueListenable: _solid,
             builder: (context, t, _) {
               final light = Theme.of(context).brightness == Brightness.light && t > 0.5;
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
-                child: Container(
+                child: Stack(children: [
+                  // Glass fades in behind the bar as the page scrolls under it.
+                  Positioned.fill(child: Opacity(opacity: t, child: const Glass(child: SizedBox.expand()))),
+                  Container(
                   height: top + kToolbarHeight,
                   padding: EdgeInsets.only(top: top),
-                  decoration: BoxDecoration(
-                    color: p.bg.withValues(alpha: t * 0.97),
-                    border: Border(bottom: BorderSide(color: p.line.withValues(alpha: t))),
-                  ),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line.withValues(alpha: t)))),
                   child: IconTheme(
                     data: IconThemeData(color: Color.lerp(Colors.white, p.text, t)),
                     child: Row(
@@ -134,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                ]),
               );
             },
           ),

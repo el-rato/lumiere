@@ -73,6 +73,7 @@ class _RateViewState extends State<_RateView> {
     final p = context.palette;
     final done = _rated >= widget.goal;
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(title: const Text('Rate a few you’ve seen')),
       body: CustomScrollView(
         slivers: [
@@ -142,11 +143,12 @@ class _RateViewState extends State<_RateView> {
           const SliverToBoxAdapter(child: SizedBox(height: 120)),
         ],
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: Glass(
+        border: Border(top: BorderSide(color: p.line)),
+        child: SafeArea(
         top: false,
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
           child: Row(
             children: [
               Expanded(
@@ -170,6 +172,7 @@ class _RateViewState extends State<_RateView> {
                   : OutlinedButton(onPressed: _finish, child: const Text('Skip for now')),
             ],
           ),
+        ),
         ),
       ),
     );

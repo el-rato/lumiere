@@ -200,14 +200,25 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 - Signed out: trending, top rated, airing this season, and a sign-up prompt.
 
 **Discover**
-- Browse by genre, mood/keyword, decade, language, streaming service; movies and TV together or apart.
+Website and app differ here, on purpose (decided by the user):
+- **Website: themes only.** Don't port this to the app.
+- **Android app: filters and grid only** (`/api/v1/discover`, `discoverTitles`). Don't bring the filters or grid back to the website.
+
+Website:
+- Opens on a **theme**: a named mood such as "Adrenaline · Action and adventure", "Heists and cons" or "Korean wave". Themes live in the **`discover_themes` table** (seeded by `drizzle/0013`), not in code, so they can be added, edited or hidden (`active = false`) in Drizzle Studio or Supabase without a deploy; the site picks changes up within the hour. Each has a TMDB discover query for movies and one for TV (either may be null): any of some genres, none of others, any of some TMDB keywords, original language, year range, minimum TMDB score, maximum runtime. Seasonal themes list the months they show in (Holiday cheer in Nov–Dec, Spooky season in October, …). With no theme picked, the theme of the day (UTC) shows. The theme lives in the URL (`?theme=`); any active theme opens from a link, in season or not.
+- **Today's themes** (`src/lib/discover-themes.ts`): 12 buttons under the carousel, a different set every day from the in-season pool (about 50 themes): seasonal ones first, then up to 3 matching the signed-in viewer's favourite genres (from the recommendations engine's `user_taste.top_genres`), then the day's rotation. A theme opened from a link is added if it isn't in today's set.
+- **Featured carousel:** one title shown wide (its backdrop) with the next posters beside it, and its details underneath (type, year, genres, score, description) with Where to watch and the add-to-list button; the title links to its page. Titles come from `getThemeTitles` (cached TMDB discover, reshuffled daily). Previous/next buttons move it, clicking a poster features it; nothing auto-advances and no trailer autoplays (a trailer would also send visitors to YouTube, which the privacy policy doesn't cover).
+- **For You** button: the same carousel filled with the user's recommendation picks, with the reason for each. Signed out it asks to sign in; with too few ratings it links to `/welcome/rate`. **Surprise me** jumps to another in-season theme at random, from the whole pool.
+
+Android app:
+- Browse by genre, decade and sort; movies or TV.
 - The default "Most popular" view rotates daily (UTC): its first 10 pages are a fresh shuffle each day of the ~200 most popular titles matching the filters, the same for everyone that day. Later pages, "Highest rated" and "Newest" keep TMDB's order.
 
 **Rankings**
 - Tabs: Top Movies · Top TV · Most Popular · Airing This Season, with genre and year filters.
 
 **Accessibility**
-- Readable text sizes, full keyboard navigation, visible focus, alt text on posters, WCAG AA contrast, light and dark themes.
+- Readable text sizes, full keyboard navigation, visible focus, alt text on posters, WCAG AA contrast, light and dark themes. Surfaces are translucent "glass" (tinted cards over a softly lit page; bars, menus and controls over images blur and dim what's behind so text keeps AA contrast over any poster), solid when the system asks for reduced transparency.
 
 ## Installable app
 Downloaded from the website itself; no app store yet. `/app` ("Get the app", linked from the footer):

@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { LIST_STATUSES } from "@/lib/list/labels";
-import { episodesBefore, nextProgress, positionOf, totalEpisodes } from "@/lib/list/progress";
+import { airedCount, episodeOrdinal, episodesBefore, nextProgress, positionOf, totalEpisodes } from "@/lib/list/progress";
 import { getOrImportEpisodes, importTitle, type EpisodeRow } from "@/lib/titles/import";
 import { enforceRateLimit, RateLimitError } from "@/lib/ratelimit";
 
@@ -173,7 +173,22 @@ async function saveProgress(userId: string, title: LoadedTitle, existing: Entry,
     startedOn: existing?.startedOn ?? (next.watched > 0 ? today() : null),
     ...(next.status === "completed" ? { finishedOn: existing?.finishedOn ?? today() } : {}),
   });
+  saveEpisodesForLabels(userId, title, next.watched);
   return ok();
+}
+
+/**
+ * After the response: save the episode lists for the season you're in and the next one, so
+ * labels can use TMDB's numbering (src/lib/list/progress.ts `labelOf`). Only asks TMDB for a
+ * season not saved yet, rate limited per user; failures just leave the plain numbers.
+ */
+function saveEpisodesForLabels(userId: string, title: LoadedTitle, watched: number) {
+  const seasons = new Set([watched, watched + 1].flatMap((n) => positionOf(title.seasons, n)?.season ?? []));
+  const allow = async () => {
+    await enforceRateLimit("episodes", userId);
+    return true;
+  };
+  after(() => Promise.all([...seasons].map((s) => getOrImportEpisodes(title.id, s, allow).catch(() => null))));
 }
 
 async function beginTv(userId: string, titleId: number) {
@@ -223,8 +238,13 @@ export async function setEpisodeWatched(
   if ("ok" in ctx) return ctx;
 
   const s = ctx.title.seasons.find((x) => x.seasonNumber === sn.data);
-  if (!s || ep.data > s.episodeCount) return fail();
-  const position = episodesBefore(ctx.title.seasons, sn.data) + ep.data;
+  if (!s || s.episodeCount === 0) return fail();
+  // `episode` is TMDB's episode number, which isn't always 1–N within a season
+  // (One Piece numbers by overall count), so find its place among the saved episodes.
+  const saved = (await getOrImportEpisodes(ctx.title.id, sn.data, async () => false)) ?? [];
+  const ordinal = saved.length > 0 ? episodeOrdinal(saved, ep.data) : ep.data;
+  if (ordinal === null) return fail();
+  const position = episodesBefore(ctx.title.seasons, sn.data) + Math.min(ordinal, s.episodeCount);
   const current = ctx.existing?.episodesWatched ?? 0;
   const value = watched ? Math.max(current, position) : Math.min(current, position - 1);
   return saveProgress(userId, ctx.title, ctx.existing, value);
@@ -242,16 +262,9 @@ export async function markSeasonWatched(userId: string, titleId: unknown, season
   if (!s || s.episodeCount === 0) return fail();
   // Only episodes we've already saved: this never asks TMDB.
   const saved = await getOrImportEpisodes(ctx.title.id, sn.data, async () => false);
-  const last = saved?.length ? lastAired(saved, s.episodeCount) : s.episodeCount;
+  const last = saved?.length ? airedCount(saved, today(), s.episodeCount) : s.episodeCount;
   const position = episodesBefore(ctx.title.seasons, sn.data) + last;
   return saveProgress(userId, ctx.title, ctx.existing, Math.max(ctx.existing?.episodesWatched ?? 0, position));
-}
-
-/** Number of the last episode that has aired (episodes with no date count as aired), at most `cap`. */
-function lastAired(episodes: EpisodeRow[], cap: number) {
-  const now = today();
-  const last = episodes.reduce((n, e) => (!e.airDate || e.airDate <= now ? Math.max(n, e.episodeNumber) : n), 0);
-  return Math.min(last, cap);
 }
 
 /**

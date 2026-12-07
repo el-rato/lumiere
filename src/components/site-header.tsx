@@ -7,7 +7,7 @@ import { MobileProfileFallback, MobileProfileLink, UserMenu, UserMenuFallback } 
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line glass">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
         <Suspense fallback={<MobileProfileFallback />}>
           <MobileProfileLink />

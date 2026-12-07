@@ -116,9 +116,11 @@ class _Chip extends StatelessWidget {
       link: true,
       label: '$label ${value ?? ''}${scale ?? ''}, opens the site',
       excludeSemantics: true,
-      child: Material(
-        color: p.surface.withValues(alpha: 0.8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: p.line)),
+      child: Glass(
+        radius: BorderRadius.circular(12),
+        border: Border.all(color: p.line),
+        child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => openExternal(href),
@@ -143,6 +145,7 @@ class _Chip extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

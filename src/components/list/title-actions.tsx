@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { addEpisode, removeFromList, setScore, setStatus } from "@/app/actions/list";
 import { statusesFor, statusLabel, type ListStatus } from "@/lib/list/labels";
-import { formatEpisode, positionOf, type SeasonCount } from "@/lib/list/progress";
+import { formatEpisode, labelOf, type SeasonCount } from "@/lib/list/progress";
 import { FavoriteButton, NotesEditor } from "./entry-extras";
 import { ScorePicker } from "./score-picker";
 import { StatusIcon, STATUS_TONE } from "./status";
@@ -44,7 +44,7 @@ export function TitleActions({
 }) {
   const { run, pending, error } = useListAction();
   const watched = entry?.episodesWatched ?? 0;
-  const next = positionOf(seasons, watched + 1);
+  const next = labelOf(seasons, watched + 1);
   const caughtUp = totalEpisodes > 0 && watched >= totalEpisodes;
 
   return (
@@ -52,7 +52,7 @@ export function TitleActions({
       <div
         role="group"
         aria-label="Status"
-        className="grid grid-cols-3 gap-1 rounded-2xl sm:flex sm:w-fit sm:max-w-full sm:flex-wrap border border-line bg-surface/70 p-1 backdrop-blur-md"
+        className="grid grid-cols-3 gap-1 rounded-2xl sm:flex sm:w-fit sm:max-w-full sm:flex-wrap border border-line glass p-1"
       >
         {statusesFor(mediaType).map((s) => {
           const active = entry?.status === s;
@@ -96,9 +96,9 @@ export function TitleActions({
         />
 
         {mediaType === "tv" && (
-          <div className="flex min-h-11 items-center overflow-hidden rounded-xl border border-line bg-surface-2">
+          <div className="flex min-h-11 items-center overflow-hidden rounded-xl border border-line glass">
             <span className="px-3.5 text-sm">
-              <span className="font-semibold">{formatEpisode(positionOf(seasons, watched))}</span>
+              <span className="font-semibold">{formatEpisode(labelOf(seasons, watched))}</span>
               <span className="text-muted">
                 {" "}
                 · {watched}/{totalEpisodes || "?"}
