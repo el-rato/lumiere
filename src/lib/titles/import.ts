@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { TmdbError, tmdbFetch, type MediaType } from "@/lib/tmdb";
@@ -259,7 +259,11 @@ export async function refreshIfStale(title: TitleRow) {
 export async function getSeasons(titleId: number) {
   await io();
   return db
-    .select()
+    .select({
+      ...getTableColumns(schema.seasons),
+      // For episode labels; null until someone opens the season (or makes progress in it).
+      firstEpisode: sql<number | null>`(select min(e.episode_number)::int from ${schema.episodes} e where e.season_id = ${schema.seasons.id})`,
+    })
     .from(schema.seasons)
     .where(eq(schema.seasons.titleId, titleId))
     .orderBy(asc(schema.seasons.seasonNumber));

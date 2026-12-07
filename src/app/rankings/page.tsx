@@ -96,7 +96,7 @@ async function OurRanking({
           <summary className="cursor-pointer list-none rounded-lg px-2 py-1 font-semibold text-muted hover:text-text">
             How it&apos;s ranked
           </summary>
-          <p className="absolute right-0 z-20 mt-2 w-72 rounded-xl border border-line bg-surface p-3 text-muted shadow-xl">
+          <p className="absolute right-0 z-20 mt-2 w-72 rounded-xl border border-line glass p-3 text-muted shadow-xl">
             A blend of audience scores from IMDb, TMDB, Rotten Tomatoes and Letterboxd. As people here rate a title, their
             scores count more and more.
           </p>

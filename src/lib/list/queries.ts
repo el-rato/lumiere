@@ -34,6 +34,13 @@ export async function getEntry(userId: string, titleId: number): Promise<EntrySu
 /** Main-season episode total per title (specials excluded). */
 const totalEpisodesSql = sql<number>`coalesce((select sum(${schema.seasons.episodeCount}) from ${schema.seasons} where ${schema.seasons.titleId} = ${schema.titles.id} and ${schema.seasons.seasonNumber} > 0), 0)::int`;
 
+/**
+ * The current episode as TMDB numbers it, for labels (same rule as `labelOf` in progress.ts):
+ * progress_episode is a place in the season, but some seasons don't start at E1
+ * (One Piece's Egghead season is E1089–E1155). Until the season's episodes are saved, the place itself.
+ */
+const progressEpisodeLabelSql = sql<number | null>`(${schema.listEntries.progressEpisode} + coalesce((select min(e.episode_number) - 1 from ${schema.episodes} e join ${schema.seasons} s on s.id = e.season_id where s.title_id = ${schema.titles.id} and s.season_number = ${schema.listEntries.progressSeason}), 0))::int`;
+
 export async function getListRows(userId: string, status: ListStatus) {
   await io();
   return db
@@ -49,7 +56,7 @@ export async function getListRows(userId: string, status: ListStatus) {
       score: schema.listEntries.score,
       episodesWatched: schema.listEntries.episodesWatched,
       progressSeason: schema.listEntries.progressSeason,
-      progressEpisode: schema.listEntries.progressEpisode,
+      progressEpisode: progressEpisodeLabelSql,
       totalEpisodes: totalEpisodesSql,
       updatedAt: schema.listEntries.updatedAt,
     })

@@ -78,7 +78,7 @@ export function StarterGrid({ titles, alreadyScored }: { titles: StarterTitle[];
 
       {/* Sticky footer: progress and the way out. */}
       <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 px-4 md:bottom-6">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 rounded-2xl border border-line bg-surface/95 p-3 pl-5 shadow-2xl backdrop-blur-md">
+        <div className="mx-auto flex max-w-3xl items-center gap-4 rounded-2xl border border-line glass p-3 pl-5 shadow-2xl">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <p className="text-sm font-semibold" role="status">
               {done ? "Nice, that's enough to go on." : `${rated} of ${GOAL} rated`}
@@ -174,7 +174,7 @@ function RateCard({
               ★ {score}
             </span>
           ) : (
-            <span className="absolute inset-x-2 bottom-2 rounded-full bg-bg/75 py-1.5 text-center text-sm font-semibold backdrop-blur-sm">
+            <span className="absolute inset-x-2 bottom-2 rounded-full glass py-1.5 text-center text-sm font-semibold">
               Tap to rate
             </span>
           )}
@@ -184,7 +184,7 @@ function RateCard({
           <div
             role="group"
             aria-label={`Your score for ${t.name}`}
-            className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl bg-bg/85 p-2.5 backdrop-blur-md"
+            className="absolute inset-0 flex flex-col justify-center gap-3 rounded-xl glass p-2.5"
           >
             <p className="text-center text-sm font-semibold text-muted">Your score</p>
             <div className="grid grid-cols-5 gap-1.5">

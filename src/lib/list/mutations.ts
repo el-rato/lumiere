@@ -173,7 +173,22 @@ async function saveProgress(userId: string, title: LoadedTitle, existing: Entry,
     startedOn: existing?.startedOn ?? (next.watched > 0 ? today() : null),
     ...(next.status === "completed" ? { finishedOn: existing?.finishedOn ?? today() } : {}),
   });
+  saveEpisodesForLabels(userId, title, next.watched);
   return ok();
+}
+
+/**
+ * After the response: save the episode lists for the season you're in and the next one, so
+ * labels can use TMDB's numbering (src/lib/list/progress.ts `labelOf`). Only asks TMDB for a
+ * season not saved yet, rate limited per user; failures just leave the plain numbers.
+ */
+function saveEpisodesForLabels(userId: string, title: LoadedTitle, watched: number) {
+  const seasons = new Set([watched, watched + 1].flatMap((n) => positionOf(title.seasons, n)?.season ?? []));
+  const allow = async () => {
+    await enforceRateLimit("episodes", userId);
+    return true;
+  };
+  after(() => Promise.all([...seasons].map((s) => getOrImportEpisodes(title.id, s, allow).catch(() => null))));
 }
 
 async function beginTv(userId: string, titleId: number) {
@@ -226,9 +241,9 @@ export async function setEpisodeWatched(
   if (!s || s.episodeCount === 0) return fail();
   // `episode` is TMDB's episode number, which isn't always 1–N within a season
   // (One Piece numbers by overall count), so find its place among the saved episodes.
-  const saved = await getOrImportEpisodes(ctx.title.id, sn.data, async () => false);
-  const ordinal = saved?.length ? episodeOrdinal(saved, ep.data) : ep.data;
-  if (ordinal == null || (!saved?.length && ordinal > s.episodeCount)) return fail();
+  const saved = (await getOrImportEpisodes(ctx.title.id, sn.data, async () => false)) ?? [];
+  const ordinal = saved.length > 0 ? episodeOrdinal(saved, ep.data) : ep.data;
+  if (ordinal === null) return fail();
   const position = episodesBefore(ctx.title.seasons, sn.data) + Math.min(ordinal, s.episodeCount);
   const current = ctx.existing?.episodesWatched ?? 0;
   const value = watched ? Math.max(current, position) : Math.min(current, position - 1);

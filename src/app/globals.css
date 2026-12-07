@@ -4,12 +4,22 @@
  * Theme: noir. True black and warm silver-screen white, no colour accent;
  * the posters bring the colour. Light mode is the same idea as ink on paper.
  * All text pairs pass WCAG AA (most AAA).
+ *
+ * Glass: cards and panels are translucent tints over a softly lit page, and
+ * floating chrome (bars, menus, controls over images) uses the `glass` utility:
+ * a tint over a blurred backdrop. Its filter ends with brightness (dark) or
+ * contrast + brightness (light), which caps how bright (or dark) anything behind
+ * can get, so text on glass passes AA even over a white (or black) poster.
  */
 :root {
   --bg: #0a0a0a;
-  --surface: #131313;
-  --surface-2: #1c1c1c;
-  --line: #2a2a2a;
+  --surface: rgb(255 255 255 / 0.045);
+  --surface-2: rgb(255 255 255 / 0.085);
+  --line: rgb(255 255 255 / 0.11);
+  --glass: rgb(14 14 14 / 0.64);
+  --glass-solid: #141414;
+  --glass-filter: blur(20px) saturate(160%) brightness(0.45);
+  --glow: rgb(236 231 223 / 0.07);
   --text: #ece7df;
   --muted: #a19b92;
   --accent: #ece7df;
@@ -27,9 +37,13 @@
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #efece6;
-    --surface: #f8f6f2;
-    --surface-2: #e4e0d8;
-    --line: #cfcac1;
+    --surface: rgb(255 255 255 / 0.62);
+    --surface-2: rgb(70 55 30 / 0.08);
+    --line: rgb(40 30 15 / 0.15);
+    --glass: rgb(250 248 244 / 0.68);
+    --glass-solid: #f8f6f2;
+    --glass-filter: blur(20px) saturate(140%) contrast(0.4) brightness(1.6);
+    --glow: rgb(255 255 255 / 0.7);
     --text: #111111;
     --muted: #57524b;
     --accent: #111111;
@@ -42,6 +56,25 @@
     --st-plan: #5b3aa8;
     --st-ink: #ffffff;
   }
+}
+
+/* Solid glass for people who ask for less transparency, and where backdrop blur isn't supported. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--glass-solid);
+    --glass-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass: var(--glass-solid);
+  }
+}
+
+@utility glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
 }
 
 /* Running as the installed app (Android app or home-screen install); used to hide "Get the app". */
@@ -81,7 +114,8 @@ html {
 }
 
 body {
-  background: var(--bg);
+  /* Soft light from above, so translucent cards read as glass rather than flat grey. */
+  background: radial-gradient(ellipse 90% 55% at 50% -10%, var(--glow), transparent 70%) fixed, var(--bg);
   color: var(--text);
   /* Full-bleed backdrops use 100vw, which includes the scrollbar; clip (not hidden) keeps sticky headers working. */
   overflow-x: clip;

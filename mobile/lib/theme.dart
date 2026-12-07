@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 /// Lumiere's "noir" look, matching the website (src/app/globals.css): true black and warm
 /// silver-screen white, no colour accent; the posters bring the colour. Light mode is ink on paper.
+/// Cards are translucent tints; bars floating over content are [Glass].
 @immutable
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -9,6 +12,9 @@ class Palette extends ThemeExtension<Palette> {
     required this.surface,
     required this.surface2,
     required this.line,
+    required this.glass,
+    required this.glassSolid,
+    required this.glassFilter,
     required this.text,
     required this.muted,
     required this.accent,
@@ -21,14 +27,20 @@ class Palette extends ThemeExtension<Palette> {
     required this.statusInk,
   });
 
-  final Color bg, surface, surface2, line, text, muted, accent, accentInk;
+  final Color bg, surface, surface2, line, glass, glassSolid, text, muted, accent, accentInk;
+
+  /// Dims (dark) or lifts (light) whatever is behind the glass, so text on it passes AA even over a white (or black) poster.
+  final ColorFilter glassFilter;
   final Color watching, completed, onHold, dropped, plan, statusInk;
 
   static const dark = Palette(
     bg: Color(0xFF0A0A0A),
-    surface: Color(0xFF131313),
-    surface2: Color(0xFF1C1C1C),
-    line: Color(0xFF2A2A2A),
+    surface: Color(0x0BFFFFFF),
+    surface2: Color(0x16FFFFFF),
+    line: Color(0x1CFFFFFF),
+    glass: Color(0xA30E0E0E),
+    glassSolid: Color(0xFF141414),
+    glassFilter: ColorFilter.matrix([0.45, 0, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 0, 1, 0]),
     text: Color(0xFFECE7DF),
     muted: Color(0xFFA19B92),
     accent: Color(0xFFECE7DF),
@@ -43,9 +55,12 @@ class Palette extends ThemeExtension<Palette> {
 
   static const light = Palette(
     bg: Color(0xFFEFECE6),
-    surface: Color(0xFFF8F6F2),
-    surface2: Color(0xFFE4E0D8),
-    line: Color(0xFFCFCAC1),
+    surface: Color(0x9EFFFFFF),
+    surface2: Color(0x1446371E),
+    line: Color(0x26281E0F),
+    glass: Color(0xADFAF8F4),
+    glassSolid: Color(0xFFF8F6F2),
+    glassFilter: ColorFilter.matrix([0.64, 0, 0, 0, 122, 0, 0.64, 0, 0, 122, 0, 0, 0.64, 0, 122, 0, 0, 0, 1, 0]),
     text: Color(0xFF111111),
     muted: Color(0xFF57524B),
     accent: Color(0xFF111111),
@@ -63,6 +78,33 @@ class Palette extends ThemeExtension<Palette> {
 
   @override
   Palette lerp(Palette? other, double t) => t < 0.5 || other == null ? this : other;
+}
+
+/// Frosted glass: a tint over the blurred, dimmed content behind it. Solid when the
+/// system asks for high contrast or no animations (Android has no reduce-transparency setting).
+class Glass extends StatelessWidget {
+  const Glass({super.key, required this.child, this.radius = BorderRadius.zero, this.border});
+  final Widget child;
+  final BorderRadius radius;
+  final BoxBorder? border;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final solid = MediaQuery.highContrastOf(context) || MediaQuery.disableAnimationsOf(context);
+    final box = DecoratedBox(
+      decoration: BoxDecoration(color: solid ? p.glassSolid : p.glass, borderRadius: radius, border: border),
+      child: child,
+    );
+    if (solid) return box;
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.compose(outer: p.glassFilter, inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20)),
+        child: box,
+      ),
+    );
+  }
 }
 
 extension PaletteOf on BuildContext {
@@ -118,7 +160,7 @@ ThemeData buildTheme(Brightness brightness) {
       titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: p.bg,
+      backgroundColor: Colors.transparent,
       height: 68,
       shadowColor: Colors.black,
       elevation: 8,
@@ -138,12 +180,12 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.line)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: p.surface,
+      backgroundColor: p.glassSolid,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: p.muted,
     ),
-    dialogTheme: DialogThemeData(backgroundColor: p.surface, surfaceTintColor: Colors.transparent),
+    dialogTheme: DialogThemeData(backgroundColor: p.glassSolid, surfaceTintColor: Colors.transparent),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: p.text,
       contentTextStyle: TextStyle(color: p.bg, fontWeight: FontWeight.w600),

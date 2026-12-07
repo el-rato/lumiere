@@ -60,6 +60,8 @@ class _TitleViewState extends State<_TitleView> {
     ];
 
     return Scaffold(
+      // The page scrolls on under the glass action bar.
+      extendBody: true,
       bottomNavigationBar: _ActionBar(detail: d),
       body: RefreshIndicator(
         onRefresh: widget.reload,
@@ -69,7 +71,7 @@ class _TitleViewState extends State<_TitleView> {
               pinned: true,
               stretch: true,
               expandedHeight: 440,
-              backgroundColor: p.bg,
+              backgroundColor: Colors.transparent,
               foregroundColor: Colors.white,
               systemOverlayStyle: SystemUiOverlayStyle.light,
               actions: [
@@ -93,16 +95,17 @@ class _TitleViewState extends State<_TitleView> {
                         stretchModes: const [StretchMode.zoomBackground],
                         background: Backdrop(path: d.backdropPath, fallbackPoster: d.posterPath, alignment: const Alignment(0, -0.5)),
                       ),
-                      // Collapsed: a solid bar with the name.
+                      // Collapsed: a glass bar with the name.
                       IgnorePointer(
                         child: Opacity(
                           opacity: (1 - open * 3).clamp(0.0, 1.0),
-                          child: Container(
-                            color: p.bg,
-                            padding: EdgeInsets.fromLTRB(56, top, 56, 0),
-                            alignment: Alignment.centerLeft,
-                            child: Text(d.name,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                          child: Glass(
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(56, top, 56, 0),
+                              alignment: Alignment.centerLeft,
+                              child: Text(d.name,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                            ),
                           ),
                         ),
                       ),
@@ -205,7 +208,6 @@ class _TitleViewState extends State<_TitleView> {
             SliverPersistentHeader(
               pinned: true,
               delegate: _TabsHeader(
-                color: p.bg,
                 line: p.line,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -233,6 +235,7 @@ class _TitleViewState extends State<_TitleView> {
                   : [PosterGrid(cards: d.similar)],
             },
             const SliverToBoxAdapter(child: TmdbAttribution()),
+            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
           ],
         ),
       ),
@@ -272,9 +275,9 @@ class _Note extends StatelessWidget {
 }
 
 class _TabsHeader extends SliverPersistentHeaderDelegate {
-  _TabsHeader({required this.child, required this.color, required this.line});
+  _TabsHeader({required this.child, required this.line});
   final Widget child;
-  final Color color, line;
+  final Color line;
 
   @override
   double get minExtent => 56;
@@ -282,14 +285,13 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
   double get maxExtent => 56;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
-        decoration: BoxDecoration(color: color, border: Border(bottom: BorderSide(color: line))),
-        alignment: Alignment.centerLeft,
-        child: child,
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Glass(
+        border: Border(bottom: BorderSide(color: line)),
+        child: Align(alignment: Alignment.centerLeft, child: child),
       );
 
   @override
-  bool shouldRebuild(covariant _TabsHeader old) => old.child != child || old.color != color;
+  bool shouldRebuild(covariant _TabsHeader old) => old.child != child || old.line != line;
 }
 
 // --- Action bar --------------------------------------------------------------------
@@ -308,12 +310,11 @@ class _ActionBar extends StatelessWidget {
     final watched = entry?.episodesWatched ?? 0;
     final caughtUp = d.totalEpisodes > 0 && watched >= d.totalEpisodes;
 
-    return Material(
-      color: p.surface,
+    return Glass(
+      border: Border(top: BorderSide(color: p.line)),
       child: SafeArea(
         top: false,
         child: Container(
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Row(
             children: [

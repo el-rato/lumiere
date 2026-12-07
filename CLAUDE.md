@@ -70,6 +70,16 @@ Only record a tech choice here as decided after the user has confirmed it.
 - User data hangs off `profiles` (id = Supabase auth user id, cascade delete); don't create our own users or sessions tables.
 - Recommendations are recomputed on the next page load after a rating and cached; pg_cron jobs handle nightly/periodic work in small batches.
 
+## Simplicity
+Asked for by the user: extreme simplicity, strictly typed code. Apply to every change, and to the code a change touches.
+- **Question every abstraction before adding or keeping it.** A helper, wrapper, option, prop or file must pay for itself today, not for an imagined second use. Inline it if it has one caller. Delete flexibility nobody uses.
+- **Aim for 2–4x fewer lines and branches than the first draft.** Write it, then cut: merge near-duplicate paths, remove defensive checks the types already rule out, drop fallbacks for cases that can't happen.
+- **Model state as discriminated unions** (`{ kind: "ready"; items } | { kind: "error"; message }`), never as several optional fields or booleans that can disagree. Handle them with an exhaustive `switch` and no `default`.
+- **Strict types, no escape hatches:** no `any`, no `!`, no `as` (except `as const`). Parse unknown input once at the edge (zod), then trust the types.
+- **Flat code:** small functions, early returns, no nested ternaries.
+- **Lint enforces this** (`eslint.config.mjs`): complexity ≤ 10, depth ≤ 3, ≤ 3 parameters, functions ≤ 60 lines, files ≤ 250 lines, plus the typed rules above. Old code that breaks them is listed in `eslint-suppressions.json`. New code may not add to it. When you fix old code, run `npx eslint --prune-suppressions` so the list only shrinks. Never raise a limit or add a suppression to make a change pass: simplify the code instead.
+- Next step once the suppressions list is empty: turn on `noUncheckedIndexedAccess` in `tsconfig.json` (41 errors today).
+
 ## Environment
 Development is on Windows; give shell commands in PowerShell.
 

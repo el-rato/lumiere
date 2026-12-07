@@ -33,7 +33,7 @@ function Chip({
       target="_blank"
       rel="noopener noreferrer"
       title={tip}
-      className="group flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface/70 py-1.5 pr-3 pl-1.5 backdrop-blur transition hover:-translate-y-0.5 hover:border-muted active:scale-95"
+      className="group flex min-h-11 items-center gap-2 rounded-xl border border-line glass py-1.5 pr-3 pl-1.5 transition hover:-translate-y-0.5 hover:border-muted active:scale-95"
     >
       {badge}
       <span className="flex flex-col leading-tight">

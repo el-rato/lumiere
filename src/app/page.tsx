@@ -31,7 +31,7 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
             <TrendingList />
           </Suspense>
         </Section>
-        <Section title="Popular shows" more="/discover?type=tv">
+        <Section title="Popular shows" more="/rankings?list=popular">
           <Suspense fallback={<RankedSkeleton />}>
             <PopularShows />
           </Suspense>

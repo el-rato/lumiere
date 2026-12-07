@@ -44,14 +44,14 @@ export function WatchlistPicker({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => (signedIn ? setOpen((o) => !o) : run(async () => ({ ok: false, reason: "signin", message: "" })))}
-        className="min-h-11 rounded-xl border border-line bg-surface-2 px-4 font-semibold hover:border-muted"
+        className="min-h-11 rounded-xl border border-line glass px-4 font-semibold hover:border-muted"
       >
         {inCount > 0 ? `In ${inCount} watchlist${inCount === 1 ? "" : "s"}` : "+ Add to watchlist"}
       </button>
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-surface p-2 shadow-2xl shadow-black/40"
+          className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-line glass p-2 shadow-2xl shadow-black/40"
         >
           {watchlists.length > 0 ? (
             <ul className="flex max-h-64 flex-col overflow-y-auto">
