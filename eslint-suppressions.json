@@ -473,11 +473,6 @@
       "count": 1
     }
   },
-  "src/components/recs.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/reviews-client.tsx": {
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 5
