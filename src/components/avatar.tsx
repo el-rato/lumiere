@@ -44,7 +44,7 @@ export function Avatar({
       {url ? (
         <Image src={url} alt="" fill sizes={sizes} className="object-cover" referrerPolicy="no-referrer" />
       ) : (
-        <span aria-hidden="true" className="font-display font-bold leading-none text-text/90">
+        <span aria-hidden="true" className="font-semibold leading-none text-text/90">
           {(name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase()}
         </span>
       )}

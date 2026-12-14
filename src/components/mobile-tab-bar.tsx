@@ -14,12 +14,12 @@ const TABS = [
   { href: "/my-list", label: "My List", Icon: ListIcon },
 ] as const;
 
-/** Bottom tab bar on phones, within thumb reach. Profile is the picture at the top left (MobileProfileLink). No hamburger menu. */
+/** Floating glass capsule at the bottom on phones, within thumb reach. Profile is the picture at the top left (MobileProfileLink). No hamburger menu. */
 export function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line glass pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 rounded-full glass p-1 md:hidden"
     >
       <ul className="grid grid-cols-5">
         <Suspense fallback={<Tabs pathname={null} />}>
@@ -42,8 +42,8 @@ function Tabs({ pathname }: { pathname: string | null }) {
         <Link
           href={href}
           aria-current={active ? "page" : undefined}
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-semibold ${
-            active ? "text-accent" : "text-muted"
+          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-colors ${
+            active ? "bg-surface-2 text-text" : "text-muted"
           }`}
         >
           <Icon />

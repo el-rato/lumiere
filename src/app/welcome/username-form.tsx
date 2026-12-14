@@ -30,7 +30,7 @@ export function UsernameForm({ next }: { next: string }) {
           {state.error}
         </p>
       )}
-      <button disabled={pending} className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink disabled:opacity-60">
+      <button disabled={pending} className="min-h-11 rounded-full bg-accent font-semibold text-accent-ink disabled:opacity-60">
         {pending ? "Saving…" : "Continue"}
       </button>
     </form>

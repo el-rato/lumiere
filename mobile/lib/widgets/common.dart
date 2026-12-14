@@ -232,7 +232,6 @@ class Avatar extends StatelessWidget {
         child: Text(
           letter,
           style: TextStyle(
-            fontFamily: 'PlayfairDisplay',
             fontSize: size * 0.46,
             height: 1,
             fontWeight: FontWeight.w700,

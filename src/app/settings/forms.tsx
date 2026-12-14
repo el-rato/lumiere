@@ -6,7 +6,7 @@ import { changeEmail, deleteAccount, setPassword, updatePreferences, updateProfi
 
 export const field = "min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-text";
 const submit =
-  "flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 font-bold text-accent-ink transition active:scale-95 disabled:opacity-60";
+  "flex min-h-11 items-center justify-center rounded-full bg-accent px-5 font-semibold text-accent-ink transition active:scale-95 disabled:opacity-60";
 
 function Result({ state }: { state: FormState }) {
   if (state.error)

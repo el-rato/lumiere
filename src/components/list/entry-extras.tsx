@@ -88,7 +88,7 @@ export function NotesEditor({ titleId, notes }: { titleId: number; notes: string
       <div className="flex flex-wrap items-center gap-3">
         <button
           disabled={pending}
-          className="flex min-h-10 items-center rounded-xl bg-accent px-4 font-bold text-accent-ink transition active:scale-95 disabled:opacity-60"
+          className="flex min-h-10 items-center rounded-full bg-accent px-4 font-semibold text-accent-ink transition active:scale-95 disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save note"}
         </button>

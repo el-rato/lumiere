@@ -92,7 +92,7 @@ export function WatchlistPicker({
               maxLength={80}
               className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 text-sm"
             />
-            <button disabled={pending || !name.trim()} className="rounded-lg bg-accent px-3 text-sm font-bold text-accent-ink disabled:opacity-50">
+            <button disabled={pending || !name.trim()} className="rounded-full bg-accent px-3 text-sm font-semibold text-accent-ink disabled:opacity-50">
               Create
             </button>
           </form>

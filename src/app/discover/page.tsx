@@ -99,7 +99,7 @@ function Prompt({ href, cta }: { href: string; cta: string }) {
   return (
     <p className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-5">
       <span className="flex-1">Rate a few things you&apos;ve seen and picks made for you show up here.</span>
-      <Link href={href} className="flex min-h-11 items-center rounded-xl bg-accent px-5 font-bold text-accent-ink">{cta}</Link>
+      <Link href={href} className="flex min-h-11 items-center rounded-full bg-accent px-5 font-semibold text-accent-ink">{cta}</Link>
     </p>
   );
 }

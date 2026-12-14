@@ -311,7 +311,6 @@ class _ActionBar extends StatelessWidget {
     final caughtUp = d.totalEpisodes > 0 && watched >= d.totalEpisodes;
 
     return Glass(
-      border: Border(top: BorderSide(color: p.line)),
       child: SafeArea(
         top: false,
         child: Container(
