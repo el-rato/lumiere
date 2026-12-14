@@ -77,7 +77,7 @@ export function StarterGrid({ titles, alreadyScored }: { titles: StarterTitle[];
       )}
 
       {/* Sticky footer: progress and the way out. */}
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 px-4 md:bottom-6">
+      <div className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-4 md:bottom-6">
         <div className="mx-auto flex max-w-3xl items-center gap-4 rounded-2xl border border-line glass p-3 pl-5 shadow-2xl">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <p className="text-sm font-semibold" role="status">

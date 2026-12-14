@@ -21,11 +21,9 @@ Future<void> main() async {
   );
   session.start();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  // The bundled fonts' licences, for the app's licences page.
+  // The bundled font's licence, for the app's licences page.
   LicenseRegistry.addLicense(() async* {
-    for (final font in ['PlusJakartaSans', 'PlayfairDisplay']) {
-      yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/OFL-$font.txt'));
-    }
+    yield LicenseEntryWithLineBreaks(['PlusJakartaSans'], await rootBundle.loadString('assets/fonts/OFL-PlusJakartaSans.txt'));
   });
   runApp(const LumiereApp());
   // After runApp, and never fatal: reminders must not keep the app from opening.

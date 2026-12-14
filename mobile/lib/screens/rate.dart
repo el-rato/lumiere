@@ -144,7 +144,6 @@ class _RateViewState extends State<_RateView> {
         ],
       ),
       bottomNavigationBar: Glass(
-        border: Border(top: BorderSide(color: p.line)),
         child: SafeArea(
         top: false,
         child: Padding(

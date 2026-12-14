@@ -30,7 +30,7 @@ export function NewWatchlistForm() {
         />
         <button
           disabled={pending || !name.trim()}
-          className="min-h-11 rounded-xl bg-accent px-4 font-bold text-accent-ink disabled:opacity-50"
+          className="min-h-11 rounded-full bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
         >
           Create
         </button>

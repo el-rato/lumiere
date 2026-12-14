@@ -57,7 +57,7 @@ export function InstallButton() {
           await promptInstall();
           setBusy(false);
         }}
-        className="inline-flex min-h-12 items-center gap-2 self-start rounded-full bg-accent px-6 text-lg font-bold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="inline-flex min-h-12 items-center gap-2 self-start rounded-full bg-accent px-6 text-lg font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         <DownloadIcon />
         Install Lumiere

@@ -57,7 +57,7 @@ export function ReviewForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           disabled={pending || (!signedOut && text.trim().length < 10)}
-          className="flex min-h-10 items-center rounded-xl bg-accent px-4 font-bold text-accent-ink transition active:scale-95 disabled:opacity-60"
+          className="flex min-h-10 items-center rounded-full bg-accent px-4 font-semibold text-accent-ink transition active:scale-95 disabled:opacity-60"
         >
           {pending ? "Posting…" : signedOut ? "Sign in to post" : existing ? "Save review" : "Post review"}
         </button>

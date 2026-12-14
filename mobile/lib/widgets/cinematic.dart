@@ -13,7 +13,7 @@ import 'motion.dart';
 import 'poster.dart';
 import 'status.dart';
 
-/// The app's "cinematic" pieces: artwork first, on the noir base. App only; the website keeps its own look.
+/// The app's "cinematic" pieces: artwork first, on the black base. App only; the website keeps its own look.
 
 /// A full-colour backdrop that fades into the page at the bottom (and darkens under the status bar).
 class Backdrop extends StatelessWidget {

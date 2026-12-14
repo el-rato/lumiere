@@ -43,7 +43,7 @@ export default function GetTheAppPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <a
                 href={APK_URL}
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 text-lg font-bold text-accent-ink transition-opacity hover:opacity-90"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 text-lg font-semibold text-accent-ink transition-opacity hover:opacity-90"
               >
                 <DownloadIcon />
                 Download for Android

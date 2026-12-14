@@ -18,7 +18,7 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
         <Suspense fallback={<SearchInput />}>
           <SearchInputFromParams searchParams={searchParams} />
         </Suspense>
-        <button className="min-h-12 rounded-xl bg-accent px-5 font-bold text-accent-ink">Search</button>
+        <button className="min-h-12 rounded-full bg-accent px-5 font-semibold text-accent-ink">Search</button>
       </form>
       <Suspense fallback={<PosterGridSkeleton />}>
         <Results searchParams={searchParams} />

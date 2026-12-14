@@ -44,13 +44,6 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
-    - family: PlayfairDisplay
-      fonts:
-        - asset: assets/fonts/PlayfairDisplay-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/PlayfairDisplay-Black.ttf
-          weight: 900
 
   assets:
     - assets/fonts/OFL-PlusJakartaSans.txt
-    - assets/fonts/OFL-PlayfairDisplay.txt

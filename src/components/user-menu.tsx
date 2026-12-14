@@ -14,7 +14,7 @@ export async function UserMenu() {
 
   if (!profile) {
     return (
-      <Link href="/sign-in" className="rounded-lg bg-accent px-4 py-2 text-[15px] font-bold text-accent-ink">
+      <Link href="/sign-in" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-accent-ink">
         Sign in
       </Link>
     );
@@ -39,7 +39,7 @@ export async function UserMenu() {
       <div
         id="user-menu"
         popover="auto"
-        className="fixed inset-auto top-16 right-4 m-0 w-56 rounded-2xl border border-line glass p-1.5 text-text shadow-2xl"
+        className="fixed inset-auto top-20 right-4 m-0 w-56 rounded-2xl border border-line glass p-1.5 text-text shadow-2xl"
         style={
           {
             positionAnchor: "--user-menu",

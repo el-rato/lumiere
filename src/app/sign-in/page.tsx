@@ -50,11 +50,11 @@ function Forms({ next, error }: { next: string; error?: string }) {
       )}
       <form action={signInWithProvider} className="flex flex-col gap-2">
         <input type="hidden" name="next" value={next} />
-        <button name="provider" value="google" className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink">
+        <button name="provider" value="google" className="min-h-11 rounded-full bg-accent font-semibold text-accent-ink">
           Continue with Google
         </button>
         {SHOW_DISCORD && (
-          <button name="provider" value="discord" className="min-h-11 rounded-xl bg-accent font-bold text-accent-ink">
+          <button name="provider" value="discord" className="min-h-11 rounded-full bg-accent font-semibold text-accent-ink">
             Continue with Discord
           </button>
         )}

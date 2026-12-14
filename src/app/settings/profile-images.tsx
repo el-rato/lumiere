@@ -70,7 +70,7 @@ function Message({ state }: { state: FormState }) {
 const btn =
   "flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-sm font-semibold transition hover:border-muted active:scale-95 disabled:opacity-50";
 const primaryBtn =
-  "flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink transition active:scale-95 disabled:opacity-50";
+  "flex min-h-10 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-ink transition active:scale-95 disabled:opacity-50";
 
 export function ProfileImages({
   username,

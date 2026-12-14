@@ -2,9 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Lumiere's "noir" look, matching the website (src/app/globals.css): true black and warm
-/// silver-screen white, no colour accent; the posters bring the colour. Light mode is ink on paper.
-/// Cards are translucent tints; bars floating over content are [Glass].
+/// Lumiere's Apple-style Liquid Glass look, matching the website (src/app/globals.css): pure black
+/// (dark) or soft grey-white (light), no colour accent; the posters bring the colour.
+/// Cards are faint tints; bars floating over content are [Glass].
 @immutable
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -14,6 +14,8 @@ class Palette extends ThemeExtension<Palette> {
     required this.line,
     required this.glass,
     required this.glassSolid,
+    required this.glassRim,
+    required this.glassSheen,
     required this.glassFilter,
     required this.text,
     required this.muted,
@@ -27,44 +29,48 @@ class Palette extends ThemeExtension<Palette> {
     required this.statusInk,
   });
 
-  final Color bg, surface, surface2, line, glass, glassSolid, text, muted, accent, accentInk;
+  final Color bg, surface, surface2, line, glass, glassSolid, glassRim, glassSheen, text, muted, accent, accentInk;
 
   /// Dims (dark) or lifts (light) whatever is behind the glass, so text on it passes AA even over a white (or black) poster.
   final ColorFilter glassFilter;
   final Color watching, completed, onHold, dropped, plan, statusInk;
 
   static const dark = Palette(
-    bg: Color(0xFF0A0A0A),
-    surface: Color(0x0BFFFFFF),
-    surface2: Color(0x16FFFFFF),
-    line: Color(0x1CFFFFFF),
-    glass: Color(0xA30E0E0E),
-    glassSolid: Color(0xFF141414),
-    glassFilter: ColorFilter.matrix([0.45, 0, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 0, 1, 0]),
-    text: Color(0xFFECE7DF),
-    muted: Color(0xFFA19B92),
-    accent: Color(0xFFECE7DF),
-    accentInk: Color(0xFF0A0A0A),
+    bg: Color(0xFF000000),
+    surface: Color(0x0DFFFFFF),
+    surface2: Color(0x1AFFFFFF),
+    line: Color(0x17FFFFFF),
+    glass: Color(0x3828282C),
+    glassSolid: Color(0xFF1C1C1E),
+    glassRim: Color(0x73FFFFFF),
+    glassSheen: Color(0x1FFFFFFF),
+    glassFilter: ColorFilter.matrix([0.62, 0, 0, 0, 0, 0, 0.62, 0, 0, 0, 0, 0, 0.62, 0, 0, 0, 0, 0, 1, 0]),
+    text: Color(0xFFF5F5F7),
+    muted: Color(0xFFAEAEB2),
+    accent: Color(0xFFF5F5F7),
+    accentInk: Color(0xFF000000),
     watching: Color(0xFF7FCF96),
     completed: Color(0xFF8FB3E6),
     onHold: Color(0xFFDCBC5C),
     dropped: Color(0xFFE88080),
     plan: Color(0xFFBCAEE8),
-    statusInk: Color(0xFF0A0A0A),
+    statusInk: Color(0xFF000000),
   );
 
   static const light = Palette(
-    bg: Color(0xFFEFECE6),
-    surface: Color(0x9EFFFFFF),
-    surface2: Color(0x1446371E),
-    line: Color(0x26281E0F),
-    glass: Color(0xADFAF8F4),
-    glassSolid: Color(0xFFF8F6F2),
-    glassFilter: ColorFilter.matrix([0.64, 0, 0, 0, 122, 0, 0.64, 0, 0, 122, 0, 0, 0.64, 0, 122, 0, 0, 0, 1, 0]),
-    text: Color(0xFF111111),
-    muted: Color(0xFF57524B),
-    accent: Color(0xFF111111),
-    accentInk: Color(0xFFF8F6F2),
+    bg: Color(0xFFF5F5F7),
+    surface: Color(0xB3FFFFFF),
+    surface2: Color(0x0F000000),
+    line: Color(0x14000000),
+    glass: Color(0x52FFFFFF),
+    glassSolid: Color(0xFFFFFFFF),
+    glassRim: Color(0xFFFFFFFF),
+    glassSheen: Color(0x73FFFFFF),
+    glassFilter: ColorFilter.matrix([0.8, 0, 0, 0, 83, 0, 0.8, 0, 0, 83, 0, 0, 0.8, 0, 83, 0, 0, 0, 1, 0]),
+    text: Color(0xFF1D1D1F),
+    muted: Color(0xFF636366),
+    accent: Color(0xFF1D1D1F),
+    accentInk: Color(0xFFFFFFFF),
     watching: Color(0xFF1F6B3A),
     completed: Color(0xFF1F4F9A),
     onHold: Color(0xFF7A5600),
@@ -80,8 +86,11 @@ class Palette extends ThemeExtension<Palette> {
   Palette lerp(Palette? other, double t) => t < 0.5 || other == null ? this : other;
 }
 
-/// Frosted glass: a tint over the blurred, dimmed content behind it. Solid when the
-/// system asks for high contrast or no animations (Android has no reduce-transparency setting).
+/// Liquid Glass, as on Apple's platforms: a clear tint and a light sheen over the blurred,
+/// dimmed (dark) or lifted (light) content behind it, with a bright rim like light catching
+/// the edge. A rounded [radius] makes it a floating piece with a soft shadow; without one it
+/// is a bar with the rim on its top edge. Solid when the system asks for high contrast or
+/// no animations (Android has no reduce-transparency setting).
 class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.radius = BorderRadius.zero, this.border});
   final Widget child;
@@ -92,17 +101,33 @@ class Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final solid = MediaQuery.highContrastOf(context) || MediaQuery.disableAnimationsOf(context);
+    final floating = radius != BorderRadius.zero;
+    final rim = border ?? (floating ? Border.all(color: p.glassRim.withValues(alpha: 0.5)) : Border(top: BorderSide(color: p.glassRim)));
     final box = DecoratedBox(
-      decoration: BoxDecoration(color: solid ? p.glassSolid : p.glass, borderRadius: radius, border: border),
+      decoration: BoxDecoration(
+        color: solid ? p.glassSolid : null,
+        gradient: solid ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [p.glassSheen, p.glass]),
+        borderRadius: radius,
+        border: rim,
+      ),
       child: child,
     );
-    if (solid) return box;
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.compose(outer: p.glassFilter, inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20)),
-        child: box,
+    final glass = solid
+        ? box
+        : ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.compose(outer: p.glassFilter, inner: ImageFilter.blur(sigmaX: 14, sigmaY: 14)),
+              child: box,
+            ),
+          );
+    if (!floating) return glass;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 32, spreadRadius: -8, offset: Offset(0, 10))],
       ),
+      child: glass,
     );
   }
 }
@@ -110,8 +135,6 @@ class Glass extends StatelessWidget {
 extension PaletteOf on BuildContext {
   Palette get palette => Theme.of(this).extension<Palette>()!;
 }
-
-const _display = 'PlayfairDisplay';
 
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
@@ -134,21 +157,21 @@ ThemeData buildTheme(Brightness brightness) {
     outline: p.line,
     outlineVariant: p.line,
   );
-  // Same fonts as the website: Plus Jakarta Sans for text, Playfair Display for big headings.
+  // Same font as the website: Plus Jakarta Sans, with tight, quiet headings.
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: 'PlusJakartaSans');
   final text = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
   return base.copyWith(
     scaffoldBackgroundColor: p.bg,
     extensions: [p],
     textTheme: text.copyWith(
-      displayLarge: text.displayLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
-      displayMedium: text.displayMedium?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
-      displaySmall: text.displaySmall?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900),
-      headlineLarge: text.headlineLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900, letterSpacing: -0.5),
-      headlineMedium: text.headlineMedium?.copyWith(fontFamily: _display, fontWeight: FontWeight.w900, letterSpacing: -0.3),
-      headlineSmall: text.headlineSmall?.copyWith(fontFamily: _display, fontWeight: FontWeight.w700),
-      titleLarge: text.titleLarge?.copyWith(fontFamily: _display, fontWeight: FontWeight.w700),
-      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      displayLarge: text.displayLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.2),
+      displayMedium: text.displayMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1),
+      displaySmall: text.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8),
+      headlineLarge: text.headlineLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
+      headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
+      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
+      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: p.bg,
@@ -157,16 +180,15 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      titleTextStyle: text.titleLarge,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.transparent,
-      height: 68,
-      shadowColor: Colors.black,
-      elevation: 8,
+      height: 64,
+      elevation: 0,
       indicatorColor: p.surface2,
       surfaceTintColor: Colors.transparent,
-      labelTextStyle: WidgetStatePropertyAll(text.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+      labelTextStyle: WidgetStatePropertyAll(text.labelSmall?.copyWith(fontWeight: FontWeight.w500)),
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.text : p.muted),
       ),
@@ -177,15 +199,20 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: p.line)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.glassSolid,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: p.muted,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: p.glassSolid, surfaceTintColor: Colors.transparent),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.glassSolid,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: p.text,
       contentTextStyle: TextStyle(color: p.bg, fontWeight: FontWeight.w600),
@@ -205,8 +232,8 @@ ThemeData buildTheme(Brightness brightness) {
         backgroundColor: p.accent,
         foregroundColor: p.accentInk,
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        shape: const StadiumBorder(),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -215,7 +242,7 @@ ThemeData buildTheme(Brightness brightness) {
         minimumSize: const Size(48, 48),
         side: BorderSide(color: p.line),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const StadiumBorder(),
       ),
     ),
     textButtonTheme: TextButtonThemeData(

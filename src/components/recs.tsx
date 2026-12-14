@@ -32,7 +32,7 @@ export async function PicksSection({ Section }: { Section: (p: { title: string; 
         <div className="flex flex-wrap gap-2">
           <Link
             href="/welcome/rate"
-            className="flex min-h-11 items-center rounded-xl bg-accent px-5 font-bold text-accent-ink transition active:scale-95"
+            className="flex min-h-11 items-center rounded-full bg-accent px-5 font-semibold text-accent-ink transition active:scale-95"
           >
             Rate a few titles
           </Link>
