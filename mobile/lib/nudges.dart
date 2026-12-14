@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,13 +29,11 @@ const _kAsked = 'nudge.asked';
 final _plugin = FlutterLocalNotificationsPlugin();
 const _settings = InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_notification'));
 
-/// At app start: opens the title when a nudge is tapped, and keeps the evening check scheduled.
+/// Right after runApp: opens the title when a nudge is tapped, and keeps the evening check scheduled.
 Future<void> startNudges() async {
   await _plugin.initialize(settings: _settings, onDidReceiveNotificationResponse: (r) => _open(r.payload));
   final launch = await _plugin.getNotificationAppLaunchDetails();
-  if (launch?.didNotificationLaunchApp ?? false) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _open(launch?.notificationResponse?.payload));
-  }
+  if (launch?.didNotificationLaunchApp ?? false) _open(launch?.notificationResponse?.payload);
   await Workmanager().initialize(nudgeDispatcher);
   if (await nudgesOn()) await _schedule();
 }

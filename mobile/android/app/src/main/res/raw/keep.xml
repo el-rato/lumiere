@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds strip resources only Dart code names. The reminders icon (lib/nudges.dart) must stay,
+     or the notifications plugin fails to start. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification" />

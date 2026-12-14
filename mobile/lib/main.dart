@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +20,6 @@ Future<void> main() async {
     authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
   );
   session.start();
-  await startNudges();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // The bundled fonts' licences, for the app's licences page.
   LicenseRegistry.addLicense(() async* {
@@ -27,6 +28,8 @@ Future<void> main() async {
     }
   });
   runApp(const LumiereApp());
+  // After runApp, and never fatal: reminders must not keep the app from opening.
+  unawaited(startNudges().catchError((Object _) {}));
   Future.delayed(const Duration(seconds: 4), checkForUpdate);
 }
 
