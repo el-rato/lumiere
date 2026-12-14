@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 /// Lumiere's Apple-style Liquid Glass look, matching the website (src/app/globals.css): pure black
 /// (dark) or soft grey-white (light), no colour accent; the posters bring the colour.
-/// Cards are faint tints; bars floating over content are [Glass].
+/// Cards are faint tints; bars floating over content are [Glass], where text is always the full
+/// text colour: the glass dims (dark) or lifts (light) what's behind just enough that it keeps
+/// AA contrast even over a white (or black) poster.
 @immutable
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -43,8 +45,8 @@ class Palette extends ThemeExtension<Palette> {
     glass: Color(0x3828282C),
     glassSolid: Color(0xFF1C1C1E),
     glassRim: Color(0x73FFFFFF),
-    glassSheen: Color(0x1FFFFFFF),
-    glassFilter: ColorFilter.matrix([0.62, 0, 0, 0, 0, 0, 0.62, 0, 0, 0, 0, 0, 0.62, 0, 0, 0, 0, 0, 1, 0]),
+    glassSheen: Color(0x14FFFFFF),
+    glassFilter: ColorFilter.matrix([0.46, 0, 0, 0, 0, 0, 0.46, 0, 0, 0, 0, 0, 0.46, 0, 0, 0, 0, 0, 1, 0]),
     text: Color(0xFFF5F5F7),
     muted: Color(0xFFAEAEB2),
     accent: Color(0xFFF5F5F7),
@@ -79,8 +81,29 @@ class Palette extends ThemeExtension<Palette> {
     statusInk: Color(0xFFFFFFFF),
   );
 
+  /// Only [muted] changes: on glass it becomes [text] (see [Glass]).
   @override
-  Palette copyWith() => this;
+  Palette copyWith({Color? muted}) => Palette(
+        bg: bg,
+        surface: surface,
+        surface2: surface2,
+        line: line,
+        glass: glass,
+        glassSolid: glassSolid,
+        glassRim: glassRim,
+        glassSheen: glassSheen,
+        glassFilter: glassFilter,
+        text: text,
+        muted: muted ?? this.muted,
+        accent: accent,
+        accentInk: accentInk,
+        watching: watching,
+        completed: completed,
+        onHold: onHold,
+        dropped: dropped,
+        plan: plan,
+        statusInk: statusInk,
+      );
 
   @override
   Palette lerp(Palette? other, double t) => t < 0.5 || other == null ? this : other;
@@ -106,11 +129,12 @@ class Glass extends StatelessWidget {
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: solid ? p.glassSolid : null,
-        gradient: solid ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [p.glassSheen, p.glass]),
+        gradient: solid ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color.alphaBlend(p.glassSheen, p.glass), p.glass]),
         borderRadius: radius,
         border: rim,
       ),
-      child: child,
+      // Full-contrast text on glass: grey (muted) text becomes the main text colour.
+      child: Theme(data: Theme.of(context).brightness == Brightness.dark ? _darkOnGlass : _lightOnGlass, child: child),
     );
     final glass = solid
         ? box
@@ -136,8 +160,12 @@ extension PaletteOf on BuildContext {
   Palette get palette => Theme.of(this).extension<Palette>()!;
 }
 
-ThemeData buildTheme(Brightness brightness) {
-  final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
+final _darkOnGlass = buildTheme(Brightness.dark, onGlass: true);
+final _lightOnGlass = buildTheme(Brightness.light, onGlass: true);
+
+ThemeData buildTheme(Brightness brightness, {bool onGlass = false}) {
+  final palette = brightness == Brightness.dark ? Palette.dark : Palette.light;
+  final p = onGlass ? palette.copyWith(muted: palette.text) : palette;
   final scheme = ColorScheme(
     brightness: brightness,
     primary: p.accent,

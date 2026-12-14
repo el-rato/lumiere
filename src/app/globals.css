@@ -2,14 +2,17 @@
 
 /*
  * Theme: Apple-style Liquid Glass, kept minimal. Pure black (dark) or soft grey-white (light),
- * no colour accent; the posters bring the colour. All text pairs pass WCAG AA.
+ * no colour accent; the posters bring the colour.
  *
  * Glass: cards and panels are faint tints; floating chrome (bars, menus, controls over
- * images) uses the `glass` utility: a clear tint over a heavily blurred, colour-boosted
- * backdrop, with a bright specular rim on the top edge and a soft shadow, as on Apple's
- * Liquid Glass. The filter ends with brightness (dark) or contrast + brightness (light),
- * which caps how bright (or dark) anything behind can get, so text on glass passes AA
- * even over a white (or black) poster.
+ * images) uses the `glass` utility: a clear tint over a blurred, colour-boosted backdrop,
+ * with a sheen, a bright rim and a soft shadow, as on Apple's Liquid Glass.
+ *
+ * Contrast (WCAG AA everywhere): text on glass is always full --text (the utility turns
+ * --muted into --text), and the filter ends with brightness (dark) or contrast + brightness
+ * (light), which caps how bright (or dark) anything behind can get. Worst case, a white
+ * (black) poster behind: dark glass is at most ~rgb(112), so white text is 4.5:1; light glass
+ * is at least ~rgb(138), so --text is 4.8:1.
  */
 :root {
   --bg: #000000;
@@ -18,10 +21,10 @@
   --line: rgb(255 255 255 / 0.09);
   --glass: rgb(40 40 44 / 0.22);
   --glass-solid: #1c1c1e;
-  --glass-filter: blur(14px) saturate(200%) brightness(0.62);
+  --glass-filter: blur(14px) saturate(200%) brightness(0.46);
   --glass-rim: rgb(255 255 255 / 0.45);
   --glass-ring: rgb(255 255 255 / 0.14);
-  --glass-sheen: rgb(255 255 255 / 0.12);
+  --glass-sheen: rgb(255 255 255 / 0.08);
   --glass-shade: rgb(0 0 0 / 0.45);
   --glow: rgb(255 255 255 / 0.06);
   --text: #f5f5f7;
@@ -82,6 +85,7 @@
 
 /* The rim rides on Tailwind's inset-shadow slot, so `shadow-*` utilities still add their drop shadow. */
 @utility glass {
+  --muted: var(--text);
   background: linear-gradient(to bottom, var(--glass-sheen), transparent 60%), var(--glass);
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
