@@ -57,7 +57,7 @@ export type TmdbTvDetails = {
   backdrop_path: string | null;
   genres: TmdbGenre[];
   episode_run_time: number[];
-  last_episode_to_air: { runtime: number | null } | null;
+  last_episode_to_air: { runtime: number | null; air_date: string | null } | null;
   status: string; // "Returning Series" | "Ended" | "Canceled" | "In Production" | "Planned" | "Pilot"
   in_production: boolean;
   number_of_seasons: number;

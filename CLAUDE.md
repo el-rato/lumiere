@@ -7,7 +7,7 @@ A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers ra
 @AGENTS.md
 
 ## Status
-Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, "Get the app" page (`/app`: native Android app from GitHub Releases, PWA elsewhere), Android app (`mobile/`, Flutter, every website screen), privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes), recommendations (Home: For you, Because you liked X, What to watch tonight; `src/lib/recs/engine.ts`), getting-started ratings (`/welcome/rate`), reviews and status breakdown (title page Reviews tab), notes and favorites, fuller profile stats, download your data and delete your account (Settings > Account). Not built yet: collaborative filtering, report a review. Setup steps for the external services are in [README.md](README.md).
+Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, "Get the app" page (`/app`: native Android app from GitHub Releases, PWA elsewhere), Android app (`mobile/`, Flutter, every website screen), privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes), recommendations (Home: For you, Because you liked X, What to watch tonight; `src/lib/recs/engine.ts`), getting-started ratings (`/welcome/rate`), reviews and status breakdown (title page Reviews tab), notes and favorites, fuller profile stats, download your data and delete your account (Settings > Account). Evening reminders in the Android app (`mobile/lib/nudges.dart`, picked by `src/lib/nudges/`, served by `/api/v1/nudge`; SPEC.md "Evening reminders"). Not built yet: collaborative filtering, report a review. Setup steps for the external services are in [README.md](README.md).
 
 ## Next.js 16 specifics (this repo)
 - `src/proxy.ts` replaces `middleware.ts` (renamed in Next 16). It only refreshes the Supabase session and redirects signed-out users from private pages.
@@ -45,6 +45,7 @@ Confirmed by the user:
 - **Supabase pg_cron** for scheduled jobs (pg_net calls protected Vercel endpoints for TMDB jobs)
 - **Resend** as custom SMTP for Supabase magic-link emails in production
 - **Upstash Redis** for rate limits on writes
+- **On-device notifications** for the Android app (WorkManager + flutter_local_notifications); no push service such as Firebase
 - **Flutter** for the native Android app (`mobile/`), using the website's JSON API and Supabase Auth
 
 Only record a tech choice here as decided after the user has confirmed it.

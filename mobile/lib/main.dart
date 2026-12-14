@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'nudges.dart';
 import 'router.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
     authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
   );
   session.start();
+  await startNudges();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // The bundled fonts' licences, for the app's licences page.
   LicenseRegistry.addLicense(() async* {
