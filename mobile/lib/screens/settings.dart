@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api.dart';
 import '../config.dart';
 import '../models.dart';
+import '../nudges.dart';
 import '../router.dart';
 import '../session.dart';
 import '../theme.dart';
@@ -481,7 +482,43 @@ class _PreferencesTabState extends State<_PreferencesTab> {
             child: const Text('Save preferences'),
           ),
         ]),
+        const _Section(title: 'Notifications', children: [_NudgeSwitch()]),
       ],
+    );
+  }
+}
+
+/// Evening reminders: kept on this phone only, so it applies right away, no Save.
+class _NudgeSwitch extends StatefulWidget {
+  const _NudgeSwitch();
+
+  @override
+  State<_NudgeSwitch> createState() => _NudgeSwitchState();
+}
+
+class _NudgeSwitchState extends State<_NudgeSwitch> {
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    nudgesOn().then((on) => mounted ? setState(() => _on = on) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: _on ?? true,
+      onChanged: _on == null
+          ? null
+          : (v) {
+              setState(() => _on = v);
+              setNudgesOn(v);
+            },
+      title: const Text('Evening reminders', style: TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text('Up to 3 a week: new episodes, shows you paused, and picks from your Plan to Watch.',
+          style: TextStyle(color: context.palette.muted)),
     );
   }
 }

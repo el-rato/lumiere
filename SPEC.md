@@ -228,6 +228,15 @@ Downloaded from the website itself; no app store yet. `/app` ("Get the app", lin
 - Service worker `public/sw.js` is minimal on purpose: it caches only `offline.html` and an icon, and shows that page when a page load fails offline. It never caches pages or user data. Registered in production only (`src/components/app-registration.tsx`).
 - Later, if wanted: Google Play (same Flutter project, `flutter build appbundle`), an iPhone build of the same Flutter app (needs an Apple developer account), desktop installers (Tauri was the preferred wrapper). When the domain changes, update `mobile/config/app.json` and `mobile/android/gradle.properties` and ship a new APK.
 
+## Evening reminders (Android app)
+Swiggy-style nudges about the user's own list, decided by the user (Dec 2026): **on the phone only, no push service** (no Firebase), up to **3 a week**, never two days in a row.
+- **When:** WorkManager wakes the app about hourly (`mobile/lib/nudges.dart`); between 7 and 9 pm local time, if allowed, it asks `GET /api/v1/nudge` and shows one notification (backdrop picture, tap opens the title). Phones with aggressive battery savers may skip some evenings; that's accepted.
+- **What** (server, `src/lib/nudges/pick.ts`): first a **new episode** of a show they're Watching (`titles.last_episode_air_date` in the last 3 days, not caught up); otherwise a coin flip between a **stalled show** (Watching, untouched 2+ weeks) and a **Plan to Watch** pick, whose line says **where it streams** in their region if TMDB knows, else how short it is (movies up to 1h 50m), else a general line. The app sends recent nudge keys as `skip` so nothing repeats soon.
+- **Words:** `src/lib/nudges/copy.ts`, several playful lines per kind, picked at random. Changing them needs no app release.
+- **Auth:** the background check never touches the Supabase session (a background refresh would race the app's own and could sign the user out). The app fetches a narrow **nudge token** (`GET /api/v1/nudge/token`, HMAC of the user id) whenever it opens signed in, stores it on the phone, sends it as `X-Nudge-Token`, and forgets it on sign-out. It can only read tonight's nudge.
+- **Control:** Settings > Preferences > Notifications > Evening reminders (on by default, stored on the phone). Android 13+ asks for notification permission once after sign-in. Android's own per-app notification settings also work (channel "Evening reminders").
+- Later, if wanted: the same nudges for the website/PWA via Web Push.
+
 ## v1 scope
 - Title pages: poster, synopsis, cast, trailer, where to watch, site score, status breakdown, short reviews.
 - List management: add/update status, score, notes; TV **+1 episode** button, per-episode watched checkboxes inside each season, and mark a season watched.

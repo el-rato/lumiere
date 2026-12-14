@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'api.dart';
 import 'config.dart';
 import 'models.dart';
+import 'nudges.dart';
 import 'router.dart';
 
 /// Something a signed-out person tapped (Add, Rate, +1…), finished as soon as they've signed in.
@@ -45,10 +46,12 @@ class AppSession extends ChangeNotifier {
         case AuthChangeEvent.userUpdated:
           if (state.session != null) {
             loadMe(afterSignIn: state.event == AuthChangeEvent.signedIn);
+            unawaited(nudgesSignedIn().catchError((_) {}));
           } else {
             notifyListeners();
           }
         case AuthChangeEvent.signedOut:
+          unawaited(nudgesSignedOut());
           me = null;
           _pending = null;
           listChanged();

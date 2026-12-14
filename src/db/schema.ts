@@ -122,6 +122,8 @@ export const titles = pgTable(
     tvStatus: tvStatus("tv_status"),
     numberOfSeasons: smallint("number_of_seasons"),
     numberOfEpisodes: integer("number_of_episodes"),
+    /** TV: when TMDB's latest aired episode came out, for "new episode" nudges. */
+    lastEpisodeAirDate: date("last_episode_air_date"),
     tmdbPopularity: real("tmdb_popularity"),
     adult: boolean("adult").notNull().default(false),
     /** TMDB's own average (0–10) and vote count, for rankings. */

@@ -85,6 +85,7 @@ async function importMovie(tmdbId: number) {
     tvStatus: null,
     numberOfSeasons: null,
     numberOfEpisodes: null,
+    lastEpisodeAirDate: null,
     tmdbPopularity: m.popularity,
     imdbId: m.imdb_id || null,
     tmdbVoteAverage: m.vote_average ?? null,
@@ -108,6 +109,15 @@ async function importMovie(tmdbId: number) {
   });
 }
 
+/** Typical episode length and when the latest episode aired. */
+function latestEpisode(t: TmdbTvDetails) {
+  const last = t.last_episode_to_air;
+  return {
+    episodeRuntime: t.episode_run_time[0] ?? last?.runtime ?? null,
+    lastEpisodeAirDate: dateOrNull(last?.air_date),
+  };
+}
+
 async function importTv(tmdbId: number) {
   const t = await tmdbFetch<TmdbTvDetails>(`/tv/${tmdbId}`, { append_to_response: "keywords,credits,external_ids" });
   const year = yearOf(t.first_air_date);
@@ -125,10 +135,10 @@ async function importTv(tmdbId: number) {
     backdropPath: t.backdrop_path,
     genreIds: t.genres.map((g) => g.id),
     runtime: null,
-    episodeRuntime: t.episode_run_time[0] ?? t.last_episode_to_air?.runtime ?? null,
     tvStatus: airing ? ("airing" as const) : ("ended" as const),
     numberOfSeasons: t.number_of_seasons,
     numberOfEpisodes: t.number_of_episodes,
+    ...latestEpisode(t),
     tmdbPopularity: t.popularity,
     imdbId: t.external_ids?.imdb_id || null,
     tmdbVoteAverage: t.vote_average ?? null,
