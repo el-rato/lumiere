@@ -210,17 +210,6 @@ ThemeData buildTheme(Brightness brightness, {bool onGlass = false}) {
       centerTitle: false,
       titleTextStyle: text.titleLarge,
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.transparent,
-      height: 64,
-      elevation: 0,
-      indicatorColor: p.surface2,
-      surfaceTintColor: Colors.transparent,
-      labelTextStyle: WidgetStatePropertyAll(text.labelSmall?.copyWith(fontWeight: FontWeight.w500)),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.text : p.muted),
-      ),
-    ),
     dividerTheme: DividerThemeData(color: p.line, space: 1, thickness: 1),
     cardTheme: CardThemeData(
       color: p.surface,

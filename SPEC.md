@@ -168,7 +168,7 @@ MyAnimeList and IMDb both bury things: mega-menus with dozens of links, cluttere
 
 **Layout**
 - **Desktop:** one slim top bar: logo · Home · Discover · Rankings · My List · search (centre) · avatar menu (settings, profile, sign out).
-- **Mobile:** bottom tab bar: Home · Discover · Search · Rankings · My List, within thumb reach; Profile is your picture at the top left of the header. No hamburger menu.
+- **Mobile:** bottom tab bar: Home · Discover · Search · Rankings · My List, within thumb reach; Profile is your picture at the top left of the header. No hamburger menu. As on iOS, the pill behind the current tab can be pressed and slid across the tabs (website and Android app): it lifts, follows the finger with a haptic tick at each tab, and springs onto the nearest tab on release, opening it; taps spring it across too. Tabs stay plain links/buttons for keyboards and screen readers.
 
 **Search**
 - Instant results as you type, grouped: Movies, TV, People, Users, Your lists.
