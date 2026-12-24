@@ -34,6 +34,13 @@ export async function match(watching: Watching): Promise<MatchReply> {
   return found.kind === "sure" ? found : { kind: "choose", items: found.items };
 }
 
+/** What to say when something starts playing. "ignored" says nothing. */
+export async function playing(watching: Watching): Promise<MatchReply> {
+  const { auto, signedIn } = await account();
+  if (!auto) return { kind: "ignored" };
+  return signedIn ? match(watching) : { kind: "signedOut" };
+}
+
 export async function watched(watching: Watching, confirmed: boolean): Promise<WatchedReply> {
   if (!confirmed && !(await account()).auto) return { kind: "nothing" };
   const found = await match(watching);

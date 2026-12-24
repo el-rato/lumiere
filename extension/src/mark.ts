@@ -1,11 +1,39 @@
 import { SCORE_LABELS } from "@/lib/list/labels";
 import { button } from "./dom";
-import { send, type Item, type Watching, type WatchedReply } from "./messages";
-import { hideToast, showToast } from "./toast";
+import { send, type Item, type MatchReply, type Watching, type WatchedReply } from "./messages";
+import { hideToast, isToastShown, showToast } from "./toast";
 
 /** Saves what was watched and says so on the page, asking only when it has to. */
 
 const label = (w: Watching) => (w.mediaType === "tv" ? `S${w.season} E${w.episode}` : "this movie");
+
+const SIGN_IN = "Sign in to Lumiere to save what you watch: click the Lumiere button in your toolbar.";
+
+/** Says what's being tracked when it starts, or asks which title it is. */
+export async function sayTracking(watching: Watching): Promise<void> {
+  const reply = await send({ kind: "playing", watching }).catch(
+    (): MatchReply => ({ kind: "error", message: "Couldn't reach the Lumiere extension. Reload this page." }),
+  );
+  // The last episode's score question or Undo matters more.
+  if (isToastShown()) return;
+  switch (reply.kind) {
+    case "sure":
+      return showToast(`Lumiere is tracking ${reply.item.name}${watching.mediaType === "tv" ? ` ${label(watching)}` : ""}.`, []);
+    case "choose":
+      return showChoices(watching, reply.items, sayTracking);
+    case "signedOut":
+      return showToast(SIGN_IN, [button("OK", hideToast)]);
+    case "error":
+      return showToast(reply.message, [button("Try again", () => void retry(watching)), button("Close", hideToast)]);
+    case "ignored":
+      return;
+  }
+}
+
+function retry(watching: Watching) {
+  hideToast();
+  return sayTracking(watching);
+}
 
 export async function markWatched(watching: Watching, confirmed = false): Promise<void> {
   // Rejects when the extension was updated or removed while this page was open.
@@ -21,9 +49,9 @@ export async function markWatched(watching: Watching, confirmed = false): Promis
         button("Not now", hideToast),
       ]);
     case "choose":
-      return showChoices(watching, reply.items);
+      return showChoices(watching, reply.items, markWatched);
     case "signedOut":
-      return showToast("Sign in to Lumiere to save what you watch: click the Lumiere button in your toolbar.", [button("OK", hideToast)]);
+      return showToast(SIGN_IN, [button("OK", hideToast)]);
     case "error":
       return showToast(reply.message, [button("Try again", () => void markWatched(watching, confirmed)), button("Close", hideToast)]);
     case "nothing":
@@ -44,10 +72,12 @@ function showSaved(watching: Watching, saved: Extract<WatchedReply, { kind: "sav
   showToast(`You finished ${item.name}. How was it?`, [...scores, undo]);
 }
 
-function showChoices(watching: Watching, items: Item[]) {
+/** Asks which title it is, remembers the answer, then carries on with `next`. */
+function showChoices(watching: Watching, items: Item[], next: (watching: Watching) => Promise<void>) {
   const pick = async (item: Item | null) => {
+    hideToast();
     await send({ kind: "choose", watching, item });
-    await markWatched(watching);
+    await next(watching);
   };
   if (items.length === 0) {
     return showToast(`Lumiere couldn't find “${watching.title}”. Click the Lumiere button in your toolbar to search for it.`, [button("OK", hideToast)]);

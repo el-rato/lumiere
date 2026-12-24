@@ -13,14 +13,17 @@ const detailSchema = z.object({
 });
 type Detail = z.infer<typeof detailSchema>;
 
-/** One title with its status, score and +1. `watching` is set when it's what the open tab is playing. */
-export async function titleCard(item: Item, watching: Watching | null): Promise<HTMLElement> {
+/** What the open tab is playing, and what to do when the card shows the wrong title for it. */
+export type Playing = { watching: Watching; onWrong: () => void };
+
+/** One title with its status, score and +1. `playing` is set when it's what the open tab is playing. */
+export async function titleCard(item: Item, playing: Playing | null): Promise<HTMLElement> {
   const card = h("section", { class: "card" });
-  await fill(card, item, watching);
+  await fill(card, item, playing);
   return card;
 }
 
-async function fill(card: HTMLElement, item: Item, watching: Watching | null) {
+async function fill(card: HTMLElement, item: Item, playing: Playing | null) {
   const reply = await send({ kind: "get", path: `titles/${item.mediaType}/${item.tmdbId}` });
   if (reply.kind !== "ok") return card.replaceChildren(h("p", {}, problem(reply)));
   const title = detailSchema.parse(reply.data);
@@ -31,13 +34,13 @@ async function fill(card: HTMLElement, item: Item, watching: Watching | null) {
     status.textContent = "Saving…";
     const saved = await change;
     if (saved.kind === "error" || saved.kind === "signedOut") status.textContent = problem(saved);
-    else await fill(card, item, watching);
+    else await fill(card, item, playing);
   };
   const post = (action: string, body: Record<string, unknown>) => void save(send({ kind: "post", path: `list/${action}`, body: { titleId: title.id, ...body } }));
 
   card.replaceChildren(
-    heading(item, title),
-    ...(watching ? [button(markLabel(watching), () => void save(send({ kind: "watched", watching, confirmed: true })), { class: "main" })] : []),
+    heading(item, title, playing),
+    ...(playing ? [button(markLabel(playing.watching), () => void save(send({ kind: "watched", watching: playing.watching, confirmed: true })), { class: "main" })] : []),
     ...(item.mediaType === "tv" ? [button("+1 episode", () => post("add-episode", {}))] : []),
     h("div", { class: "row" }, statusPicker(item, title, post), scorePicker(title, post)),
     status,
@@ -49,11 +52,12 @@ const problem = (reply: { kind: "signedOut" } | { kind: "error"; message: string
 
 const markLabel = (w: Watching) => (w.mediaType === "tv" ? `Mark S${w.season} E${w.episode} watched` : "Mark as watched");
 
-function heading(item: Item, { name, year, posterPath, entry, totalEpisodes }: Detail) {
+function heading(item: Item, { name, year, posterPath, entry, totalEpisodes }: Detail, playing: Playing | null) {
   const progress = item.mediaType === "tv" && entry ? [h("p", { class: "muted" }, `${entry.episodesWatched} of ${totalEpisodes} episodes`)] : [];
   const poster = posterPath === null ? [] : [h("img", { class: "poster", src: `https://image.tmdb.org/t/p/w154${posterPath}`, alt: "" })];
   const link = h("a", { href: `${SITE_URL}/${item.mediaType}/${item.tmdbId}`, target: "_blank" }, "Open on Lumiere");
-  return h("div", { class: "row" }, ...poster, h("div", { class: "stack" }, h("h2", {}, name), h("p", { class: "muted" }, year === null ? "" : `${year}`), ...progress, link));
+  const wrong = playing ? [button("Wrong title?", playing.onWrong, { class: "link" })] : [];
+  return h("div", { class: "row" }, ...poster, h("div", { class: "stack" }, h("h2", {}, name), h("p", { class: "muted" }, year === null ? "" : `${year}`), ...wrong, ...progress, link));
 }
 
 type Post = (action: string, body: Record<string, unknown>) => void;

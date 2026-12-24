@@ -21,12 +21,17 @@ async function nowPlaying(): Promise<Watching | null> {
   return watchingSchema.catch(null).parse(reply ?? null);
 }
 
+/** What the next search is meant to identify: set while we don't know, or got wrong, what's playing. */
+let identifying: Watching | null = null;
+
+const searchBox = h("input", { type: "search", name: "q", placeholder: "Movie or show" });
+
 async function start() {
   const account = await send({ kind: "account" });
   if (!account.signedIn) return main.replaceChildren(signInView(account.problem));
   const watching = await nowPlaying();
   const stage = h("section", {});
-  main.replaceChildren(stage, searchForm(stage, watching), footer(account));
+  main.replaceChildren(stage, searchForm(stage), footer(account));
   if (watching) await showPlaying(stage, watching);
 }
 
@@ -37,10 +42,12 @@ async function showPlaying(stage: HTMLElement, watching: Watching) {
   const found = await send({ kind: "match", watching });
   switch (found.kind) {
     case "sure":
-      return stage.replaceChildren(await titleCard(found.item, watching));
+      return showCard(stage, found.item, watching);
     case "choose":
-      return stage.replaceChildren(say(`Which “${watching.title}” are you watching? Pick one, or search below.`), ...results(stage, found.items, watching));
+      identifying = watching;
+      return stage.replaceChildren(say(`Which “${watching.title}” are you watching? Pick one, or search below.`), ...results(stage, found.items));
     case "ignored":
+      identifying = watching;
       return stage.replaceChildren(say(`Not tracking “${watching.title}”. Search for it below to start.`));
     case "signedOut":
       return start();
@@ -49,41 +56,49 @@ async function showPlaying(stage: HTMLElement, watching: Watching) {
   }
 }
 
-const results = (stage: HTMLElement, items: Item[], playing: Watching | null) =>
+async function showCard(stage: HTMLElement, item: Item, watching: Watching | null) {
+  const onWrong = () => {
+    identifying = watching;
+    stage.replaceChildren(say("What are you watching? Search for it below and pick it. Lumiere will remember."));
+    searchBox.focus();
+  };
+  stage.replaceChildren(await titleCard(item, watching && { watching, onWrong }));
+}
+
+const results = (stage: HTMLElement, items: Item[]) =>
   items.map((item) => {
     const name = item.year === null ? item.name : `${item.name} (${item.year})`;
     const kind = item.mediaType === "movie" ? "Movie" : "TV";
     const pick = async () => {
-      // Picking a title of the same kind while something plays tells us that's what is on.
-      const matches = playing?.mediaType === item.mediaType ? playing : null;
-      if (matches) await send({ kind: "choose", watching: matches, item });
-      stage.replaceChildren(await titleCard(item, matches));
+      // An episode can't be a movie, so a pick of the other kind is just something to add.
+      const watching = identifying?.mediaType === item.mediaType ? identifying : null;
+      if (watching) await send({ kind: "choose", watching, item });
+      identifying = null;
+      await showCard(stage, item, watching);
     };
     return button(`${name} · ${kind}`, () => void pick(), { class: "result" });
   });
 
 const searchSchema = z.object({ titles: z.array(itemSchema) });
 
-function searchForm(stage: HTMLElement, watching: Watching | null) {
-  const input = h("input", { type: "search", name: "q", placeholder: "Movie or show" });
-  const wrong = h("input", { type: "checkbox" });
-  const form = h("form", {}, h("label", {}, "Add a title", input));
-  if (watching) form.append(h("label", { class: "check" }, wrong, `This is what I'm watching now (“${watching.title}”)`));
+function searchForm(stage: HTMLElement) {
+  const form = h("form", {}, h("label", {}, "Add a title", searchBox));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    void search();
+    void search(stage);
   });
-  const search = async () => {
-    const query = input.value.trim();
-    if (query === "") return;
-    stage.replaceChildren(say("Searching…"));
-    const reply = await send({ kind: "get", path: `search?q=${encodeURIComponent(query)}` });
-    if (reply.kind === "signedOut") return start();
-    if (reply.kind === "error") return stage.replaceChildren(say(reply.message));
-    const items = searchSchema.parse(reply.data).titles.slice(0, 6);
-    stage.replaceChildren(...(items.length > 0 ? results(stage, items, wrong.checked ? watching : null) : [say("Nothing found. Check the spelling.")]));
-  };
   return form;
+}
+
+async function search(stage: HTMLElement) {
+  const query = searchBox.value.trim();
+  if (query === "") return;
+  stage.replaceChildren(say("Searching…"));
+  const reply = await send({ kind: "get", path: `search?q=${encodeURIComponent(query)}` });
+  if (reply.kind === "signedOut") return start();
+  if (reply.kind === "error") return stage.replaceChildren(say(reply.message));
+  const items = searchSchema.parse(reply.data).titles.slice(0, 6);
+  stage.replaceChildren(...(items.length > 0 ? results(stage, items) : [say("Nothing found. Check the spelling.")]));
 }
 
 function footer({ auto }: Account) {

@@ -13,14 +13,16 @@ const CSS = `
   .score { min-width: 40px; padding: 0; }
 `;
 const PLACE = "position: fixed; inset: auto 24px 24px auto; width: min(380px, calc(100vw - 48px)); margin: 0; padding: 0; border: 0; background: none;";
-/** Long enough to read and press a button; questions stay longer. */
-const SHOW_MS = { message: 12_000, question: 45_000 };
+/** By number of buttons: nothing to press, one, or a question. */
+const SHOW_MS = [5_000, 12_000, 45_000];
 
 /** Players pause, seek or leave full screen on these; pressing our buttons shouldn't. */
 const PLAYER_EVENTS = ["click", "dblclick", "pointerdown", "pointerup", "mousedown", "mouseup", "keydown", "keyup"];
 
 let host: HTMLElement | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+export const isToastShown = () => host !== null;
 
 export function hideToast() {
   clearTimeout(timer);
@@ -41,5 +43,5 @@ export function showToast(message: string, actions: HTMLButtonElement[]) {
   const player = document.fullscreenElement;
   (player && !(player instanceof HTMLVideoElement) ? player : document.documentElement).append(host);
   host.showPopover();
-  timer = setTimeout(hideToast, actions.length > 1 ? SHOW_MS.question : SHOW_MS.message);
+  timer = setTimeout(hideToast, SHOW_MS[Math.min(actions.length, 2)]);
 }

@@ -40,7 +40,7 @@ button, select, input:not([type="checkbox"]) { width: 100%; min-height: 40px; pa
 button { font-weight: 600; cursor: pointer; }
 button.main { border: 0; border-radius: 20px; background: var(--text); color: var(--ink); }
 button.result { text-align: left; }
-button.link, a { width: auto; min-height: 24px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: underline; }
+button.link, a { align-self: flex-start; width: auto; min-height: 24px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: underline; }
 button:disabled { opacity: 0.6; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
