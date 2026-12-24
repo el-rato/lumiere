@@ -36,7 +36,7 @@ export async function limitWrite(userId: string): Promise<ActionResult | null> {
   }
 }
 
-async function loadTitle(titleId: number) {
+export async function loadTitle(titleId: number) {
   const [title] = await db
     .select({ id: schema.titles.id, mediaType: schema.titles.mediaType, tvStatus: schema.titles.tvStatus })
     .from(schema.titles)
@@ -54,7 +54,7 @@ async function loadTitle(titleId: number) {
   return { ...title, seasons };
 }
 
-async function getEntryRow(userId: string, titleId: number) {
+export async function getEntryRow(userId: string, titleId: number): Promise<typeof schema.listEntries.$inferSelect | null> {
   const [row] = await db
     .select()
     .from(schema.listEntries)
@@ -65,7 +65,7 @@ async function getEntryRow(userId: string, titleId: number) {
 
 type EntryValues = Partial<typeof schema.listEntries.$inferInsert> & { status: (typeof LIST_STATUSES)[number] };
 
-async function saveEntry(userId: string, titleId: number, values: EntryValues) {
+export async function saveEntry(userId: string, titleId: number, values: EntryValues) {
   await db
     .insert(schema.listEntries)
     .values({ userId, titleId, ...values })
@@ -77,7 +77,7 @@ async function saveEntry(userId: string, titleId: number, values: EntryValues) {
     .onConflictDoUpdate({ target: schema.userTaste.userId, set: { dirty: true } });
 }
 
-function progressFields(seasons: { seasonNumber: number; episodeCount: number }[], watched: number) {
+export function progressFields(seasons: { seasonNumber: number; episodeCount: number }[], watched: number) {
   const pos = positionOf(seasons, watched);
   return { episodesWatched: watched, progressSeason: pos?.season ?? null, progressEpisode: pos?.episode ?? null };
 }
@@ -165,7 +165,7 @@ type LoadedTitle = NonNullable<Awaited<ReturnType<typeof loadTitle>>>;
 type Entry = Awaited<ReturnType<typeof getEntryRow>>;
 
 /** Saves a new episode count; the status follows `nextProgress` (src/lib/list/progress.ts). */
-async function saveProgress(userId: string, title: LoadedTitle, existing: Entry, watched: number) {
+export async function saveProgress(userId: string, title: LoadedTitle, existing: Entry, watched: number) {
   const next = nextProgress(existing, { total: totalEpisodes(title.seasons), ended: title.tvStatus === "ended" }, watched);
   await saveEntry(userId, title.id, {
     status: next.status,
@@ -219,6 +219,23 @@ export async function setEpisodesWatched(userId: string, titleId: unknown, watch
 }
 
 /**
+ * How many episodes in an episode is, or null if the show doesn't have it. `episode` is TMDB's episode
+ * number, which isn't always 1–N within a season (One Piece numbers by overall count), so find its place
+ * among the saved episodes. `allowImport` says whether TMDB may be asked for them.
+ */
+export async function placeInShow(
+  title: LoadedTitle,
+  { season, episode }: { season: number; episode: number },
+  allowImport: () => Promise<boolean>,
+): Promise<number | null> {
+  const s = title.seasons.find((x) => x.seasonNumber === season);
+  if (!s || s.episodeCount === 0) return null;
+  const saved = (await getOrImportEpisodes(title.id, season, allowImport)) ?? [];
+  const ordinal = saved.length > 0 ? episodeOrdinal(saved, episode) : episode;
+  return ordinal === null ? null : episodesBefore(title.seasons, season) + Math.min(ordinal, s.episodeCount);
+}
+
+/**
  * Tick or untick one episode. Progress is a position, not a set of episodes:
  * ticking S2 E5 means everything up to and including it is watched; unticking
  * it moves progress back to the episode before it.
@@ -237,14 +254,8 @@ export async function setEpisodeWatched(
   const ctx = await beginTv(userId, id.data);
   if ("ok" in ctx) return ctx;
 
-  const s = ctx.title.seasons.find((x) => x.seasonNumber === sn.data);
-  if (!s || s.episodeCount === 0) return fail();
-  // `episode` is TMDB's episode number, which isn't always 1–N within a season
-  // (One Piece numbers by overall count), so find its place among the saved episodes.
-  const saved = (await getOrImportEpisodes(ctx.title.id, sn.data, async () => false)) ?? [];
-  const ordinal = saved.length > 0 ? episodeOrdinal(saved, ep.data) : ep.data;
-  if (ordinal === null) return fail();
-  const position = episodesBefore(ctx.title.seasons, sn.data) + Math.min(ordinal, s.episodeCount);
+  const position = await placeInShow(ctx.title, { season: sn.data, episode: ep.data }, async () => false);
+  if (position === null) return fail();
   const current = ctx.existing?.episodesWatched ?? 0;
   const value = watched ? Math.max(current, position) : Math.min(current, position - 1);
   return saveProgress(userId, ctx.title, ctx.existing, value);

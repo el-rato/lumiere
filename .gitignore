@@ -45,3 +45,6 @@ next-env.d.ts
 *.p12
 *.jks
 *.keystore
+
+# browser extension build (npm run extension)
+/extension/dist/

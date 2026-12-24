@@ -84,6 +84,10 @@ There's a native Android app, written in Flutter, with every screen the website 
 
 The app's source is in [`mobile/`](mobile/), and it talks to the website through a small JSON API under `/api/v1`.
 
+## Browser extension
+
+An extension for Chrome, Edge, Firefox and similar browsers marks what you watch on Netflix, Prime Video, JioHotstar and Apple TV, so you don't have to. It isn't in the browser stores yet; [`extension/`](extension/) explains how to build and add it.
+
 ## How it works
 
 | | |

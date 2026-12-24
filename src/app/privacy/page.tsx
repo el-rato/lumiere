@@ -42,6 +42,13 @@ export default function PrivacyPage() {
           used for “where to watch”).
         </p>
         <p>
+          <strong>The browser extension</strong>, if you add it and sign in, runs only on Netflix, Prime Video, JioHotstar and
+          Apple TV. When you’re nearly done with something, or when you open the extension while it plays, it sends us the
+          title, year, season and episode, so we can find it and update your list. It doesn’t send your streaming account,
+          your viewing history or anything else you browse. Turn off “Mark things as watched for me” and it sends something
+          only when you open it or press a button. Your choices and sign-in are kept in your browser.
+        </p>
+        <p>
           <strong>Cookies:</strong> we use only the cookies needed to keep you signed in. No analytics, advertising or
           tracking cookies.
         </p>

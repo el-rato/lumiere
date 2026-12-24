@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   // Simplicity and strict types (CLAUDE.md "Simplicity"). Lint errors are the rules an agent can't skip.
   // Old code that breaks them is listed in eslint-suppressions.json; new code may not add any.
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "extension/src/**/*.ts"],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
       // Small, flat code.
@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "extension/dist/**",
     "next-env.d.ts",
   ]),
 ]);

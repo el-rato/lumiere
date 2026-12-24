@@ -228,6 +228,17 @@ Downloaded from the website itself; no app store yet. `/app` ("Get the app", lin
 - Service worker `public/sw.js` is minimal on purpose: it caches only `offline.html` and an icon, and shows that page when a page load fails offline. It never caches pages or user data. Registered in production only (`src/components/app-registration.tsx`).
 - Later, if wanted: Google Play (same Flutter project, `flutter build appbundle`), an iPhone build of the same Flutter app (needs an Apple developer account), desktop installers (Tauri was the preferred wrapper). When the domain changes, update `mobile/config/app.json` and `mobile/android/gradle.properties` and ship a new APK.
 
+## Browser extension
+Keeps the list up to date without typing, on computers (`extension/`, see `extension/README.md`). Chosen by the user (Dec 2026): works in any browser, and covers **Netflix, Prime Video, JioHotstar and Apple TV**.
+- **Marking:** at 90% of a movie (30+ minutes long) or episode (4+ minutes), after at least 2 minutes of real playback, it marks it watched and shows a message with **Undo**, which restores the entry as it was. Finishing a movie or show asks for a 1–10 score. A switch in the popup turns automatic marking off.
+- **Matching** (server, `src/lib/watching/match.ts`): only an exact name counts, and if another title with the same name has an audience of its own (The Night Manager, Drishyam) it asks. The answer is remembered in the browser; "None of these" stops tracking that title.
+- **Skipped episodes:** progress is a position, so marking an episode marks the ones before it. More than 2 skipped: ask first. Never moves progress back. If the site numbers seasons differently from TMDB, it says so instead of guessing.
+- **Popup:** what's playing in the open tab with status, score and +1; search to add anything by hand.
+- **Sign-in:** its own Supabase session (Google or email link, PKCE), returning to `/auth/extension`. Sharing the website's session would sign one of them out when tokens refresh. A sign-in link is only used if sign-in was started in the extension.
+- **Permissions:** the four streaming sites, our site and storage. It never reads other pages.
+- **Limits:** TVs and phone apps are out of reach. Streaming sites change their pages, so readers will need fixing now and then.
+- Later, if wanted: store listings (Chrome Web Store, Edge Add-ons, Firefox Add-ons), other services, importing Netflix's viewing history file.
+
 ## Evening reminders (Android app)
 Swiggy-style nudges about the user's own list, decided by the user (Dec 2026): **on the phone only, no push service** (no Firebase), up to **3 a week**, never two days in a row.
 - **When:** WorkManager wakes the app about hourly (`mobile/lib/nudges.dart`); between 7 and 9 pm local time, if allowed, it asks `GET /api/v1/nudge` and shows one notification (backdrop picture, tap opens the title). Phones with aggressive battery savers may skip some evenings; that's accepted.
