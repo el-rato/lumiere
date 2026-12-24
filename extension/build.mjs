@@ -13,7 +13,7 @@ const site = new URL(process.env.LUMIERE_SITE_URL ?? config.SITE_URL).origin;
 const manifest = {
   manifest_version: 3,
   name: "Lumiere",
-  version: "1.0.0",
+  version: "1.0.1",
   description: "Keeps your Lumiere list up to date while you watch on Netflix, Prime Video, JioHotstar and Apple TV.",
   icons: { 192: "icon.png" },
   action: { default_popup: "popup.html", default_title: "Lumiere" },

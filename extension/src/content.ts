@@ -1,6 +1,6 @@
 import * as z from "zod";
 import type { Watching } from "./messages";
-import { markWatched } from "./mark";
+import { markWatched, sayTracking } from "./mark";
 import { appleTv } from "./sites/apple-tv";
 import { hotstar } from "./sites/hotstar";
 import { netflix } from "./sites/netflix";
@@ -15,6 +15,8 @@ const POLL_SECONDS = 3;
 const DONE_AT = 0.9;
 /** Seconds of real playback first, so skipping to the end or autoplay in passing doesn't count. */
 const MIN_PLAYED = 120;
+/** Seconds of playback before saying what's being tracked, so flicking past something stays quiet. */
+const SAY_AFTER = 6;
 /** Shorter than this is a trailer or a clip. */
 const MIN_LENGTH = { movie: 30 * 60, tv: 4 * 60 };
 
@@ -38,18 +40,23 @@ async function current() {
   return watching && { video, watching };
 }
 
-let progress = { key: "", played: 0, marked: false };
+let progress = { key: "", played: 0, said: false, marked: false };
 
 async function check() {
   const now = await current();
   if (!now) return;
   const { video, watching } = now;
   const key = JSON.stringify(watching);
-  if (key !== progress.key) progress = { key, played: 0, marked: false };
+  if (key !== progress.key) progress = { key, played: 0, said: false, marked: false };
   if (!video.paused) progress.played += POLL_SECONDS;
 
-  const nearlyOver = video.duration >= MIN_LENGTH[watching.mediaType] && video.currentTime >= video.duration * DONE_AT;
-  if (progress.marked || progress.played < MIN_PLAYED || !nearlyOver) return;
+  // Not true while a length is still unknown (NaN).
+  if (!(video.duration >= MIN_LENGTH[watching.mediaType])) return;
+  if (!progress.said && progress.played >= SAY_AFTER) {
+    progress.said = true;
+    void sayTracking(watching);
+  }
+  if (progress.marked || progress.played < MIN_PLAYED || video.currentTime < video.duration * DONE_AT) return;
   progress.marked = true;
   void markWatched(watching);
 }

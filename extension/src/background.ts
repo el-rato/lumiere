@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { account, api, connect, setAuto, signInWithEmail, signInWithGoogle, signOut } from "./account";
 import { pageRequestSchema, popupRequestSchema, type PageRequest, type PopupRequest, type Reply } from "./messages";
-import { choose, match, watched } from "./track";
+import { choose, match, playing, watched } from "./track";
 
 // Zod speeds itself up with generated code, which extensions aren't allowed to run.
 z.config({ jitless: true });
@@ -19,6 +19,8 @@ async function answerPage(request: PageRequest, tabId: number | undefined): Prom
       await connect(request.url);
       if (tabId !== undefined) await chrome.tabs.update(tabId, { url: POPUP });
       return null;
+    case "playing":
+      return playing(request.watching);
     case "watched":
       return watched(request.watching, request.confirmed);
     case "choose":

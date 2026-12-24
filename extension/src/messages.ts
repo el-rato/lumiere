@@ -21,6 +21,8 @@ export type Item = z.infer<typeof itemSchema>;
 /** Safe for streaming pages to ask: these only touch the title being watched. */
 export const pageRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("connect"), url: z.string() }),
+  /** Something started playing: which title is it? */
+  z.object({ kind: z.literal("playing"), watching: watchingSchema }),
   /** `confirmed`: the person pressed a button for this, so save even if automatic marking is off or episodes were skipped. */
   z.object({ kind: z.literal("watched"), watching: watchingSchema, confirmed: z.boolean() }),
   /** Which title this name means from now on; null means never track it. */
@@ -58,6 +60,7 @@ export type Account = { signedIn: boolean; auto: boolean; problem: string | null
 
 type Replies = {
   connect: null;
+  playing: MatchReply;
   watched: WatchedReply;
   choose: null;
   undo: ApiReply;

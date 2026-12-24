@@ -231,9 +231,10 @@ Downloaded from the website itself; no app store yet. `/app` ("Get the app", lin
 ## Browser extension
 Keeps the list up to date without typing, on computers (`extension/`, see `extension/README.md`). Chosen by the user (Dec 2026): works in any browser, and covers **Netflix, Prime Video, JioHotstar and Apple TV**.
 - **Marking:** at 90% of a movie (30+ minutes long) or episode (4+ minutes), after at least 2 minutes of real playback, it marks it watched and shows a message with **Undo**, which restores the entry as it was. Finishing a movie or show asks for a 1–10 score. A switch in the popup turns automatic marking off.
+- **Saying so:** a few seconds into playback it shows "Lumiere is tracking FBI S1 E4" for 5 seconds, so you know it works. If it isn't sure of the title, it asks then rather than at the end. It never replaces a question that's still showing.
 - **Matching** (server, `src/lib/watching/match.ts`): only an exact name counts, and if another title with the same name has an audience of its own (The Night Manager, Drishyam) it asks. The answer is remembered in the browser; "None of these" stops tracking that title.
 - **Skipped episodes:** progress is a position, so marking an episode marks the ones before it. More than 2 skipped: ask first. Never moves progress back. If the site numbers seasons differently from TMDB, it says so instead of guessing.
-- **Popup:** what's playing in the open tab with status, score and +1; search to add anything by hand.
+- **Popup:** what's playing in the open tab with status, score and +1; "Wrong title?" searches for the right one and remembers it; search to add anything by hand.
 - **Sign-in:** its own Supabase session (Google or email link, PKCE), returning to `/auth/extension`. Sharing the website's session would sign one of them out when tokens refresh. A sign-in link is only used if sign-in was started in the extension.
 - **Permissions:** the four streaming sites, our site and storage. It never reads other pages.
 - **Limits:** TVs and phone apps are out of reach. Streaming sites change their pages, so readers will need fixing now and then.
