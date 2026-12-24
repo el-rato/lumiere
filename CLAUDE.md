@@ -7,7 +7,7 @@ A MyAnimeList-style tracker for **movies and TV**, built for everyday viewers ra
 @AGENTS.md
 
 ## Status
-Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, "Get the app" page (`/app`: native Android app from GitHub Releases, PWA elsewhere), Android app (`mobile/`, Flutter, every website screen), privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes), recommendations (Home: For you, Because you liked X, What to watch tonight; `src/lib/recs/engine.ts`), getting-started ratings (`/welcome/rate`), reviews and status breakdown (title page Reviews tab), notes and favorites, fuller profile stats, download your data and delete your account (Settings > Account). Evening reminders in the Android app (`mobile/lib/nudges.dart`, picked by `src/lib/nudges/`, served by `/api/v1/nudge`; SPEC.md "Evening reminders"). Not built yet: collaborative filtering, report a review. Setup steps for the external services are in [README.md](README.md).
+Working: sign-in (incl. optional password), settings (picture, banner, username, bio, email, password, privacy, region), title pages (status, score, +1, watchlists, cast, where to watch, similar), My List with watchlists, Search, Discover, Rankings, home and profile pages, "Get the app" page (`/app`: native Android app from GitHub Releases, PWA elsewhere), Android app (`mobile/`, Flutter, every website screen), privacy policy and terms (`/privacy`, `/terms`; contact email in `src/components/legal.tsx` — update both pages when data handling changes), recommendations (Home: For you, Because you liked X, What to watch tonight; `src/lib/recs/engine.ts`), getting-started ratings (`/welcome/rate`), reviews and status breakdown (title page Reviews tab), notes and favorites, fuller profile stats, download your data and delete your account (Settings > Account). Evening reminders in the Android app (`mobile/lib/nudges.dart`, picked by `src/lib/nudges/`, served by `/api/v1/nudge`; SPEC.md "Evening reminders"). Browser extension (`extension/`: Netflix, Prime Video, JioHotstar, Apple TV; not in any store yet). Not built yet: collaborative filtering, report a review. Setup steps for the external services are in [README.md](README.md).
 
 ## Next.js 16 specifics (this repo)
 - `src/proxy.ts` replaces `middleware.ts` (renamed in Next 16). It only refreshes the Supabase session and redirects signed-out users from private pages.
@@ -31,6 +31,7 @@ Working: sign-in (incl. optional password), settings (picture, banner, username,
 - `src/components/` — our own Tailwind components; nav destinations live in `nav-items.ts`.
 - Installable app, see SPEC.md "Installable app". Android: `mobile/` (Flutter; `mobile/README.md`), released by `.github/workflows/android.yml` as a GitHub Release on an `android-v*` tag (the repo is public; /app links to the latest release), App Links verified by `public/.well-known/assetlinks.json`, signing key from `scripts/android-keystore.ps1` (kept outside the repo). Other devices (PWA): `src/app/manifest.ts`, `public/sw.js` + `public/offline.html` (bump `VERSION` in sw.js when they change), `src/lib/install-prompt.ts`. The page: `src/app/app/`.
 - App API for the Android app: `src/app/api/v1/` (JSON; `Authorization: Bearer <Supabase access token>`, checked by `apiAuth` in `src/lib/api/server.ts` on every request). Writes call the shared logic in `src/lib/list/mutations.ts` and `src/lib/settings/mutations.ts`, which the website's server actions also wrap: change a rule there, not in an action or a route. `/auth/app` hands sign-in links to the app. Keep old endpoints working for a while when changing them (app updates lag the site).
+- Browser extension: `extension/` (plain TypeScript bundled by esbuild; `extension/README.md`, SPEC.md "Browser extension"). One reader per streaming site in `extension/src/sites/`; the server side is `src/lib/watching/` behind `/api/v1/watching`. Don't publish it as a GitHub Release marked latest: `/app` links to the latest release's APK.
 - `vercel.json` — pins server functions to Tokyo (`hnd1`), next to the Supabase database (ap-northeast-1). Keep them in the same region.
 
 ## Stack
@@ -93,6 +94,7 @@ Development is on Windows; give shell commands in PowerShell.
 - `npm run typecheck` — route types + `tsc`
 - `npm run lint`
 - `npm run build` — production build (works without env vars)
+- `npm run extension` — build the browser extension into `extension/dist`
 - `npm run db:generate` — create a migration from `src/db/schema.ts`
 - `npm run db:migrate` — apply migrations to Supabase (uses `DIRECT_URL`)
 - `npm run db:studio` — browse the database

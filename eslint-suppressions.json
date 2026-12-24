@@ -603,13 +603,13 @@
   },
   "src/lib/list/mutations.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 21
+      "count": 6
     },
     "@typescript-eslint/strict-boolean-expressions": {
-      "count": 9
+      "count": 6
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-lines": {
       "count": 1
